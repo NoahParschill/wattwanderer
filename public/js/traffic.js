@@ -3,9 +3,9 @@
 import * as THREE from 'three'; import { box, cyl, merge, mat } from './toon.js';
 const SPEED = { motorway: 30, trunk: 24, primary: 20, secondary: 18, tertiary: 14, unclassified: 11, residential: 8, living_street: 3.5, service: 4 };
 const RATE = { motorway: 1.5, trunk: 1.4, primary: 1.3, secondary: 1.1, tertiary: .8, unclassified: .35, residential: .3, living_street: .1, service: .03 };
-const COL = ['#d8dadd', '#f4f4f1', '#3a3f45', '#23262b', '#9aa2a8', '#b8322a', '#2c5c94', '#4c6b4a', '#c7a24a', '#7d8790'];
+export const COL = ['#d8dadd', '#f4f4f1', '#3a3f45', '#23262b', '#9aa2a8', '#b8322a', '#2c5c94', '#4c6b4a', '#c7a24a', '#7d8790'];
 const wheel = (x, z) => cyl(.31, .31, .2, 12, '#1d1f22', x, .31, z, 0, Math.PI / 2), hub = (x, z) => cyl(.16, .16, .22, 8, '#b9bfc4', x, .31, z, 0, Math.PI / 2);
-const geo = {}; function car(type, color) { const k = type + color; if (geo[k]) return geo[k]; const g = '#27323c', L = [];
+const geo = {}; export function car(type, color) { const k = type + color; if (geo[k]) return geo[k]; const g = '#27323c', L = [];
   const glassCar = (w, l, h0, h1, f, b) => { const cab = box(w, h1 - h0, l, g, 0, (h0 + h1) / 2, 0), p = cab.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) > (h0 + h1) / 2) { p.setX(i, p.getX(i) * .84); p.setZ(i, p.getZ(i) > 0 ? p.getZ(i) - f : p.getZ(i) + b); } cab.computeVertexNormals(); return cab; };
   if (type === 2) { L.push(box(1.9, .62, 4.9, color, 0, .62, 0), box(1.88, 1, 3.5, color, 0, 1.42, -.68), glassCar(1.8, 1.5, .93, 1.86, .75, 0).translate(0, 0, 1.45), box(1.9, .06, 3.4, '#ffffff', 0, 1.94, -.7)); }
   else { const l = type ? 4.5 : 4.1, e = type ? 2.9 : 2.3; L.push(box(1.76, .52, l, color, 0, .58, 0), box(1.7, .14, l - .3, color, 0, .88, 0), glassCar(1.58, e, .93, 1.42, .62, type ? .25 : .5).translate(0, 0, type ? -.5 : -.25), box(1.3, .05, e - (type ? 1 : 1.25), color, 0, 1.44, type ? -.68 : -.31)); }

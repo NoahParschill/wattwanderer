@@ -2,6 +2,21 @@
 
 Jeder Arbeitsschritt: was, warum, was entfernt wurde und weshalb, und was geprüft ist. Neueste Einträge oben.
 
+## 2026-12-14 – Fahrten für Strava, Innenstädte mit echten Läden
+
+**Was:**
+- `public/js/fit.js`: Fahrt als FIT-Datei mit Strecke, Höhe, Puls, Trittfrequenz, Tempo und Leistung, gekennzeichnet als virtuelle Radfahrt. Knopf in der Zusammenfassung nach der Fahrt, dazu ein Link zur Upload-Seite.
+- `lib/city.js`, `public/js/city.js`: Läden und Lokale aus OpenStreetMap mit Schild, Schaufenster, Markise und Cafétischen, dazu parkende Autos.
+- Amtliche Höhen für den bayerischen Teil eingerechnet, Fassadenfarben aus Fotos im Schatten aufgehellt, Stadthäuser mit Gesims.
+
+**Warum:** Virtuelle Fahrten mit echten Koordinaten dürfen nicht als Fahrt auf der Straße zählen. Innenstädte wirkten ohne Erdgeschosse leer.
+
+**Entfernt:** Grüne Fensterläden an hohen Stadthäusern, weil sie dort nicht hingehören. Wohnungsfenster an Türmen und Stadttoren aus demselben Grund.
+
+**Geprüft:** FIT-Datei im Test wieder eingelesen (Prüfsumme, Punkte, Leistung, Kennzeichnung). München auf zwei Bildern mit Straßenfotos verglichen.
+
+**Offen:** Upload bei Strava noch nicht mit einer echten Fahrt ausprobiert. Stadttor ohne Bogen und Fenster, einzelne Rasenflecken und Luftbildschatten in der Altstadt.
+
 ## 2026-12-14 – Freie Sicht auf den Weg
 
 **Was:** `clearView` in `public/js/world.js` hält Stämme und Kronen aus dem Lichtraum der Strecke: Bäume rücken etwas ab, Kronen werden schmaler. `aim` rechnet zwölf Streckenpunkte voraus in den Blickraum, Laub davor wird gerastert durchsichtig.
