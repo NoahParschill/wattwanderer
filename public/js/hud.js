@@ -2,10 +2,13 @@ import { $, de, clamp, esc, clock } from './util.js';
 const ZC = ['#8a9aa5', '#3b82c4', '#2c9a4b', '#e0a800', '#e8702a', '#d3352b', '#9b2fae'], ZL = [.55, .75, .9, 1.05, 1.2, 1.5];
 export class Hud {
   constructor() { this.w = 0; this.reset(); }
-  reset() { this.sum = this.n = 0; this.photo = -1; }
+  reset() { this.last = -Infinity; this.w = 0; this.sum = this.n = 0; this.photo = -1; }
   toast(t, ms = 2600) { $('toast').textContent = t; $('toast').classList.add('on'); clearTimeout(this.tt); this.tt = setTimeout(() => $('toast').classList.remove('on'), ms); }
-  fast(s) {
-    this.w += (s.watts - this.w) * .25; const rel = this.w / s.ftp, z = ZL.findIndex(x => rel < x);
+  fast(now, s) {
+    const elapsed = now - this.last;
+    if (elapsed < 100) return;
+    this.last = now;
+    this.w += (s.watts - this.w) * (1 - Math.exp(-elapsed / 180)); const rel = this.w / s.ftp, z = ZL.findIndex(x => rel < x);
     $('hW').textContent = Math.round(this.w); $('hWkg').textContent = de(this.w / s.kg, 1) + ' W/kg'; $('zone').style.background = ZC[z < 0 ? 6 : z]; $('zone').style.width = clamp(rel / 1.5 * 100, 4, 100) + '%';
     $('hC').textContent = Math.round(s.cad); $('hH').textContent = s.hr || '–'; $('hV').textContent = de(s.v * 3.6, 1); $('hG').textContent = de(s.grade, 1) + ' %';
     const a = clamp(s.grade, -15, 15) * 1.9; $('hTri').setAttribute('d', a >= 0 ? `M4 36H56V${36 - Math.max(2, a)}Z` : `M56 36H4V${36 + Math.min(-2, a)}Z`); $('hTri').style.fill = Math.abs(s.grade) < 4 ? '#0b6b3a' : Math.abs(s.grade) < 8 ? '#e0a800' : '#d3352b';
