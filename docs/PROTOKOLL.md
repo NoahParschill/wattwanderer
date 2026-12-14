@@ -2,6 +2,18 @@
 
 Jeder Arbeitsschritt: was, warum, was entfernt wurde und weshalb, und was geprüft ist. Neueste Einträge oben.
 
+## 2026-12-14 – Freie Sicht auf den Weg
+
+**Was:** `clearView` in `public/js/world.js` hält Stämme und Kronen aus dem Lichtraum der Strecke: Bäume rücken etwas ab, Kronen werden schmaler. `aim` rechnet zwölf Streckenpunkte voraus in den Blickraum, Laub davor wird gerastert durchsichtig.
+
+**Warum:** Bäume verdeckten den Weg vor dem Fahrer, vor allem in Kurven.
+
+**Entfernt:** Nichts.
+
+**Geprüft:** Zwei Standbilder angesehen (Allee und Waldkurve), der Weg ist auf beiden zu sehen.
+
+**Offen:** Noch nicht in einer längeren Fahrt geprüft. Laub wird nur bis 120 m Entfernung ausgeblendet. Die Allee kommt auf 8,5 Millionen Dreiecke, das ist zu viel für schwache Geräte.
+
 ## 2026-12-14 – Saubere Fahrbahn, scharfe Straßen, Autos, Handy
 
 **Was:**

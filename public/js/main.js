@@ -116,6 +116,7 @@ let manual = false; function tick(now) {
   const tunnel = world.updateTunnel(p.i); rig.update(dt, { mode, p, speed: S.v, grade, tunnel, bridge: route.flag[p.i] === 1, ahead: track.at(Math.min(track.len, S.d + (rig.view ? 24 : 14)), rig.view ? lane : 0, C, world), world });
   if (now - lastW > 180) { lastW = now; pend = world.update(rig.eye.x, rig.eye.z, now); world.updateRoad(p.i); world.showGrass(rig.eye.x, rig.eye.z); put(me.g, p); cam.position.copy(rig.eye).sub(world.o); cam.updateMatrixWorld(); }
   const f = Math.min(1, dt * 3); sun.intensity += ((tunnel ? .25 : 2.9) - sun.intensity) * f; hemi.intensity += ((tunnel ? .6 : 2.15) - hemi.intensity) * f; const g = me.g.position, sn = 140 / (q.shadow || 1024); sun.target.position.set(Math.round(g.x / sn) * sn, g.y, Math.round(g.z / sn) * sn); sun.position.copy(sun.target.position).addScaledVector(SUN, 200);
+  cam.updateMatrixWorld(); world.aim(cam, p.i);
   camF.position.copy(cam.position); camF.quaternion.copy(cam.quaternion); sky.position.copy(cam.position); R.info.reset(); R.clear(); R.render(far, camF); R.clearDepth(); R.render(near, cam);
   if (mode === 'ride') hud.fast({ watts, cad, grade, hr: hr.data?.hr || D.hr, v: S.v, time, dist: S.d - startD, climb, ele: p.y, left: track.len - S.d, ftp: P.ftp, kg: P.kg }); frames++; if (now - fpsT > 1000) { window.__rw = { fps: frames, pend, calls: R.info.render.calls, tris: R.info.render.triangles, tex: R.info.memory.textures, d: S.d }; frames = 0; fpsT = now; }
 }
