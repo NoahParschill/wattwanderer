@@ -1,0 +1,28 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Radwelt</title>
+<link rel="stylesheet" href="/vendor/fontsource/barlow-condensed/latin-500.css"><link rel="stylesheet" href="/vendor/fontsource/barlow-condensed/latin-600.css"><link rel="stylesheet" href="/vendor/fontsource/barlow-condensed/latin-700.css"><link rel="stylesheet" href="/vendor/fontsource/barlow/latin-400.css"><link rel="stylesheet" href="/vendor/fontsource/barlow/latin-600.css"><link rel="stylesheet" href="/style.css">
+<script type="importmap">{"imports":{"three":"/vendor/three/build/three.module.js","three/addons/":"/vendor/three/examples/jsm/"}}</script></head>
+<body class="menu"><canvas id="c"></canvas><div id="fade"></div>
+<main id="menu">
+ <section id="routes"><header><h1>Radwelt</h1><label class="btn small local"><input type="file" id="gpx" accept=".gpx" hidden>GPX importieren</label></header><div id="jobs"></div><ul id="list"></ul><div id="lobby"></div></section>
+ <section id="setup">
+  <div id="sel"><h2 id="rname"></h2><p id="rdesc"></p><div id="profWrap"><svg id="prof" preserveAspectRatio="none"></svg><div id="pin"></div></div><p id="startAt"></p></div>
+  <div class="cols"><fieldset><legend>Fahrer</legend>
+   <label>Name <input id="name" maxlength="24" autocomplete="off"></label>
+   <label>Gewicht <output id="kgO"></output><input id="kg" type="range" min="35" max="160" step="0.5"></label><label>Größe <output id="cmO"></output><input id="cm" type="range" min="140" max="210"></label><label>FTP <output id="ftpO"></output><input id="ftp" type="range" min="80" max="450" step="5"></label><label class="row">Trikot <input id="color" type="color"></label></fieldset>
+  <fieldset><legend>Rad</legend><div id="bikes"></div><label>Realismus der Steigung <output id="difO"></output><input id="dif" type="range" min="0" max="100" step="5"></label></fieldset>
+  <fieldset><legend>Geräte</legend><button class="dev" id="bTr"><b>Smart Trainer</b><span>verbinden</span></button><button class="dev" id="bHr"><b>Herzfrequenz</b><span>verbinden</span></button><button class="dev" id="bSim"><b>Ohne Trainer</b><span>Tastatur testen</span></button><button class="link" id="bLog">Trainer-Protokoll speichern</button></fieldset></div>
+  <div class="go"><button id="ride">Losfahren</button><label class="row"><input type="checkbox" id="share"> Mitfahrer dürfen dazukommen</label><label class="row">Grafik <select id="qual"><option value="low">Schnell</option><option value="mid">Ausgewogen</option><option value="high">Schön</option></select></label></div>
+  <p id="msg" role="status"></p></section></main>
+<div id="hud" hidden>
+ <div id="tl"><div class="sign big"><span id="hV">0,0</span><small>km/h</small></div><div class="sign slope"><svg viewBox="0 0 60 40"><path id="hTri" d=""/></svg><span id="hG">0 %</span></div></div>
+ <div id="place"><div id="town"></div><div id="next"></div></div>
+ <div id="pack" class="sign"></div>
+ <div id="bl"><div class="sign watt" id="wBox"><span id="hW">0</span><small>Watt</small><em id="hWkg">0,0 W/kg</em><i id="zone"></i></div><div class="sign"><span id="hH">–</span><small>Puls</small></div><div class="sign"><span id="hC">0</span><small>U/min</small></div></div>
+ <div id="br" class="sign"><dl><div><dt>Strecke</dt><dd id="hD"></dd></div><div><dt>Zeit</dt><dd id="hT"></dd></div><div><dt>Aufstieg</dt><dd id="hU"></dd></div><div><dt>Ø Watt</dt><dd id="hA"></dd></div><div><dt>Höhe</dt><dd id="hE"></dd></div><div><dt>Noch</dt><dd id="hL"></dd></div></dl></div>
+ <div id="prof2" class="sign"><canvas id="pc"></canvas></div>
+ <a id="photo" class="sign" target="_blank" rel="noopener" hidden><img alt="Originalfoto an dieser Stelle"><span></span></a>
+ <div id="keys"><button id="kCam" title="Taste C">Kamera</button><button id="kHi" title="Taste W">Winken</button><button id="kPause" title="Leertaste">Pause</button><button id="kEnd">Beenden</button></div>
+ <div id="toast"></div></div>
+<dialog id="sum"><h2>Geschafft!</h2><div id="sumB"></div><div class="row"><button id="tcx">TCX speichern</button><button id="sumX">Zur Auswahl</button></div></dialog>
+<footer id="credits"></footer>
+<script type="module" src="/js/main.js"></script></body></html>

@@ -1,0 +1,24 @@
+# Positivliste: alles ist gesperrt, außer was hier ausdrücklich freigegeben wird.
+/*
+!/.gitignore
+!/README.md
+!/package.json
+!/package-lock.json
+!/server.js
+!/lib/
+!/public/
+!/test/
+!/tools/
+!/docs/
+!/data/
+/data/*
+!/data/gpx/
+/data/gpx/*
+!/data/gpx/alpe-adria.gpx
+# Privat: Heimrunden, Zugangsdaten, Arbeitsdateien
+/tools/_*
+/tools/build-home.mjs
+/tools/clips.json
+.env*
+*.log
+*.tmp

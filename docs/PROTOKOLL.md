@@ -1,0 +1,42 @@
+# Protokoll
+
+Jeder Arbeitsschritt: was, warum, was entfernt wurde und weshalb, und was geprüft ist. Neueste Einträge oben.
+
+## 2026-12-14 – Bäume, Licht und Anzeige überarbeitet
+
+**Was:** Baumkronen bestehen jetzt aus vielen kleinen Laubballen statt weniger großer Klumpen, unten dunkler, oben heller. Stämme sind schlanker, haben Äste und eine feste Rindenfarbe. Laub zwischen Kamera und Fahrer wird ausgeblendet. Licht heller, Schatten weicher. Boden in Kameranähe bekommt eine feine Körnung, Straßen werden in der nächsten Kachelstufe doppelt so fein gezeichnet. Das Höhenprofil sitzt zwischen den beiden Anzeigeblöcken.
+
+**Warum:** Testbilder zeigten grobe Kronen, die die Sicht versperrten, olivgrüne Stämme (die Laubfarbe färbte sie mit), unscharfen Boden und ein Profilfeld, das die Trittfrequenz verdeckte.
+
+**Entfernt:** die alten Kronen aus fünf großen Kugeln und die feste Profilbreite, beides aus den genannten Gründen.
+
+**Geprüft:** Drei Testbilder im echten Spiel. Sicht auf die Strecke frei, Rinde richtig gefärbt, Anzeigen überlappen nicht mehr. Das gerasterte Ausblenden von nahem Laub sah unruhig aus, deshalb wurde der Übergang danach verkürzt; diese letzte Änderung ist noch nicht im Bild geprüft. Nachteil: rund doppelt so viele Dreiecke wie vorher (bis 4,7 Millionen), das muss wieder runter.
+
+**Offen:** Boden und Nachbarstraßen nah an der Kamera, harte Belagwechsel, kantige Hecken.
+
+## 2026-12-14 – Öffentliches Repo vorbereitet
+
+**Was:** `.gitignore` als Positivliste, README, dieses Protokoll.
+
+**Warum:** Der Code soll öffentlich sein, private Daten nicht. Bei einer Positivliste rutscht eine neue Datei nicht versehentlich mit hinein.
+
+**Nicht im Repo:** private Heimrunden samt Bauskript, Zugangsdaten, heruntergeladene Karten und fertig gebaute Strecken (mehrere Gigabyte, wieder erzeugbar).
+
+**Entfernt:** einmalige Hilfs- und Umbauskripte (`tools/_*`), weil ihre Änderungen längst im Code stecken. Ortsbezogene Testkoordinaten wurden durch neutrale ersetzt.
+
+**Geprüft:** Alle Dateien auf Zugangsdaten, Adresse und E-Mail durchsucht. Den betroffenen Geodaten-Test angepasst, er besteht.
+
+## 2026-12-14 – Alpe-Adria: Kartendaten für alle drei Länder
+
+**Was:** `tools/extract-alpe.mjs` liest Straßen, Gebäude, Brücken, Tunnel und Schilder entlang der Strecke aus den Auszügen für Oberbayern, Österreich und Nordost-Italien.
+
+**Warum:** Bisher war nur der bayerische Abschnitt ausgelesen, noch mit einer alten Regel, die Ortsschilder schätzte. Schilder sollen nur dort stehen, wo sie kartiert oder auf Fotos gemessen sind.
+
+**Geprüft:** Der Lauf ist noch nicht abgeschlossen.
+
+## Grundentscheidungen bis hierher
+
+- **Geofabrik-Auszüge statt Overpass:** Der öffentliche Overpass-Dienst hat die Anfragen gesperrt. Die Auszüge funktionieren außerdem offline.
+- **Keine Google-Street-View-Bilder:** Die Nutzungsbedingungen verbieten es, daraus 3D-Modelle abzuleiten.
+- **Panoramax nicht für die Heimrunden:** Die 360°-Bilder dort liegen fast nur auf der Autobahn.
+- **Italienischer Landesdienst statt Regionaldienst für Luftbilder:** Der Regionaldienst lieferte nur die Blattübersicht.
