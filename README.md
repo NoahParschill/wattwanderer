@@ -43,3 +43,21 @@ MAPILLARY_TOKEN=...
 ## Datenquellen
 
 © OpenStreetMap-Mitwirkende (ODbL, über Geofabrik), ESA WorldCover, Sentinel-2 cloudless von EOX, AWS Terrain Tiles, Geobasis NRW, Bayerische Vermessungsverwaltung, basemap.at, Geoportale Nazionale (Italien), Mapillary, Panoramax. Für die Daten gelten die Lizenzen der jeweiligen Anbieter.
+
+## 3D-Benchmark
+
+Benötigt Edge und die lokal gebaute Strecke `hausrunde-wasserturm` mit Kacheln und Gebäuden. Port 18187 muss frei sein. Die Skripte starten und beenden den Testserver selbst.
+
+```
+node tools/bench-3d.mjs vorher bbb3fbd
+node tools/bench-3d.mjs nachher
+```
+
+Das zweite Argument lädt world.js und worker.js aus dem genannten Git-Stand. Alle anderen Dateien bleiben aktuell. Das Skript misst nach der Ladephase je dreimal 120 Bilder mit fester Kamerafahrt über 48 m, mittlerer Qualität und 1280 × 720 Pixeln. Es deaktiviert die Bildbegrenzung und liest pro Bild ein Pixel zurück, um auf die GPU zu warten. Die Ausgabe umfasst FPS, 95. Perzentil der Bildzeit in ms, Dreiecke und Zeichenaufrufe. Die Vergleichsbilder liegen als watt-<Name>-<Meter>.png im temporären Verzeichnis.
+
+Messung vom 14.12.2026 auf einer Radeon RX 460 mit Edge und Direct3D 11. Die Werte zeigen den Median der drei Durchläufe. Die Einzelwerte schwankten besonders bei Kilometer 10. Das Laden während einer längeren Fahrt ist nicht Teil dieses Tests.
+
+| Abschnitt | FPS vorher | FPS nachher | Dreiecke je Bild vorher | nachher |
+|---|---:|---:|---:|---:|
+| Kempen, Start | 35,2 | 73,7 | 8.747.503 | 1.181.664 |
+| Kilometer 10 | 94,2 | 113,5 | 1.715.765 | 464.999 |
