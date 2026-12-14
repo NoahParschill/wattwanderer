@@ -2,6 +2,27 @@
 
 Jeder Arbeitsschritt: was, warum, was entfernt wurde und weshalb, und was geprüft ist. Neueste Einträge oben.
 
+## 2026-12-14 – Saubere Fahrbahn, scharfe Straßen, Autos, Handy
+
+**Was:**
+- `lib/detail.js`: räumt jede Zelle auf (Poller, Schilder, Bäume, Zäune und Häuser auf der Strecke), zeichnet Nachbarstraßen als scharfe Flächen mit Markierung und streut Gras, Blumen und Büsche.
+- `public/js/traffic.js`: gelegentliche Autos auf Straßen, die laut OpenStreetMap für Pkw frei sind. Sie fahren rechts, halten Abstand und überholen.
+- `tools/check-route.mjs`: automatische Abnahmeprüfung einer Strecke.
+- Handy: Umsehen per Wischen, große Knöpfe, kleinere Anzeige, sparsame Grafik.
+- `tools/heights.mjs` und Download der amtlichen 1-m-Höhen für Bayern.
+- Feine Bäume nur noch im Nahbereich, sonst vereinfachte.
+
+**Warum:** Nachbarstraßen waren unscharf, Dinge standen auf der Fahrbahn, und in München schwebten Dächer. Ursache der Dächer: 43 % der geprüften Wandflächen waren falsch herum orientiert und wurden nicht gezeichnet. Das Gelände lag in München stellenweise rund 12 m zu hoch, weil die freien Höhendaten dort Gebäude enthalten.
+
+**Entfernt:**
+- Aufgemalte Straßenränder in den nahen Kacheln, weil die neuen Straßenflächen sie ersetzen.
+- OSM-Umrisse, wo Gebäudeteile oder amtliche Modelle dasselbe Haus zeigen, weil sonst zwei Häuser ineinander stehen.
+- Der Titel „Radwelt“ in der Oberfläche, weil die App jetzt Wattwanderer heißt.
+
+**Geprüft:** 64 Tests bestanden. Abnahmeprüfung einer privaten Testrunde mit 8.633 Häusern ohne Beanstandung. Testbilder aus München und von der Brücke bei Dogna angesehen. Dreiecke an der Brücke nach der Baum-Änderung: 5,6 Millionen.
+
+**Offen:** Alpe-Adria noch nicht vollständig geprüft. Autos und Handy-Bedienung noch nicht im laufenden Spiel getestet. Uferlinien sind zackig, Flüsse können über Land gemalt sein. Schilder, die auf der Fahrbahn lagen, stehen jetzt am Rand und damit etwas neben der kartierten Stelle.
+
 ## 2026-12-14 – Bäume, Licht und Anzeige überarbeitet
 
 **Was:** Baumkronen bestehen jetzt aus vielen kleinen Laubballen statt weniger großer Klumpen, unten dunkler, oben heller. Stämme sind schlanker, haben Äste und eine feste Rindenfarbe. Laub zwischen Kamera und Fahrer wird ausgeblendet. Licht heller, Schatten weicher. Boden in Kameranähe bekommt eine feine Körnung, Straßen werden in der nächsten Kachelstufe doppelt so fein gezeichnet. Das Höhenprofil sitzt zwischen den beiden Anzeigeblöcken.

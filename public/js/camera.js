@@ -6,7 +6,7 @@ const dead = v => Math.abs(v) < .14 ? 0 : Math.sign(v) * (Math.abs(v) - .14) / .
 export class CameraRig {
   constructor(cam) {
     this.cam = cam; this.view = 0; this.snap = true; this.keys = new Set(); this.yaw = 0; this.pitch = 0; this.zoom = 1;
-    this.eye = new THREE.Vector3(); this.look = new THREE.Vector3(); this.t = 0; this.btn = {}; this.onButton = null; this.pad = null;
+    this.eye = new THREE.Vector3(); this.look = new THREE.Vector3(); this.t = 0; this.btn = {}; this.onButton = null; this.pad = null; this.drag = null;
   }
   toggle() { this.view = this.view ? 0 : 1; this.snap = true; }
   key(k, down) { if (!/^Arrow(Left|Right|Down|Up)$/.test(k)) return false; down ? this.keys.add(k) : this.keys.delete(k); return true; }
@@ -26,6 +26,7 @@ export class CameraRig {
     const k = this.keys, L = k.has('ArrowLeft'), Rr = k.has('ArrowRight'), B = k.has('ArrowDown');
     if (B) ty = L ? -2.4 : Rr ? 2.4 : Math.PI; else if (L) ty = -Math.PI / 2; else if (Rr) ty = Math.PI / 2;
     if (k.has('ArrowUp')) tp = .4;
+    if (this.drag) { ty = clamp(this.drag[0], -Math.PI, Math.PI); tp = clamp(this.drag[1], -.3, .6); } // Wischen auf dem Handy
     const f = 1 - Math.exp(-dt * 6); this.yaw += (ty - this.yaw) * f; this.pitch += (tp - this.pitch) * f;
   }
 

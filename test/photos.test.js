@@ -64,3 +64,7 @@ test('Schriftbild: Rahmen und roter Strich verschwinden, Buchstaben bleiben', ()
   const c = P.signColours({ rgb, w, h }), o = P.binarise({ rgb, w, h }, c); assert.equal(c.bgName, 'yellow'); assert.ok(c.strike); assert.equal(o.data[85 * w + 105], 0); assert.equal(o.data[(190 - 24) * w + 40], 255); assert.equal(o.data[2 * w + 150], 255);
 });
 test('mehrere Lesungen stützen sich', () => { const u = P.uniteHits([[{ name: 'Werfen', km: null, conf: .7 }], [{ name: 'Werfen', km: '2', conf: .7 }], []]); assert.equal(u.length, 1); assert.ok(u[0].conf > .85); assert.equal(u[0].km, '2'); });
+test('Krone über der Kamera ergibt keine Riesenhöhe', () => {
+  const c = P.makeCam({ type: 'spherical', w: 2, h: 1, az: 0 }), w = 400, h = 200, m = scene(c, w, h, ([e, n, o]) => { const el = o / Math.hypot(e, n), a = Math.atan2(e, n); if (Math.abs(a) < .6 && el > .3 && el < 4 || Math.abs(a) < .03 && el > -2.2 / 8 && el <= .3) return K.veg; return o < 0 ? K.terrain : K.sky; });
+  const r = P.analyse(c, m, flat(w * h, [60, 110, 50]), w, h, 0, 0); assert.ok(r.trees.length >= 1); near(r.trees[0][1], -8, .8); assert.ok(r.trees[0][2] < 14);
+});

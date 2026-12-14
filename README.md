@@ -2,7 +2,7 @@
 
 Indoor-Radfahren durch echte Landschaften: Die App baut aus einer GPX-Datei eine 3D-Strecke im Cartoon-Look und steuert dazu einen Bluetooth-Rollentrainer. Mitgeliefert wird die GPX-Datei des Alpe-Adria-Radwegs von München nach Grado.
 
-> In Arbeit. Die Trainersteuerung ist bisher nur gegen einen simulierten Trainer getestet, nicht an echter Hardware. In der Oberfläche heißt die App noch „Radwelt“.
+> In Arbeit. Die Trainersteuerung ist bisher nur gegen einen simulierten Trainer getestet, nicht an echter Hardware.
 
 ## Was sie macht
 

@@ -1,12 +1,13 @@
 import * as THREE from 'three';
-import { World, wind } from './world.js'; import { Rider, nameTag } from './rider.js'; import { Net } from './net.js'; import { CameraRig } from './camera.js'; import { Hud } from './hud.js';
+import { World, wind } from './world.js'; import { Traffic } from './traffic.js'; import { Rider, nameTag } from './rider.js'; import { Net } from './net.js'; import { CameraRig } from './camera.js'; import { Hud } from './hud.js';
 import { Trainer, HeartRate, Simulator } from './trainer.js'; import { BIKES, step, draftFactor } from './physics.js'; import { Recorder } from './recorder.js';
 import { $, de, clamp, esc, clock, save, profilePath, Track } from './util.js';
 
 const saved = (() => { try { return JSON.parse(localStorage.radwelt || '{}'); } catch { return {}; } })();
-const P = { name: '', kg: 75, cm: 178, ftp: 200, color: '#e8552d', bike: 'road', dif: 100, share: true, qual: 'mid', route: null, ...saved };
+const TOUCH = matchMedia('(pointer: coarse)').matches; document.documentElement.classList.toggle('touch', TOUCH);
+const P = { name: '', kg: 75, cm: 178, ftp: 200, color: '#e8552d', bike: 'road', dif: 100, share: true, qual: TOUCH ? 'low' : 'mid', route: null, ...saved };
 const store = () => { try { localStorage.radwelt = JSON.stringify(P); } catch { } };
-const QUAL = { low: { lod: .7, trees: .5, cells: 1, house: 600, road: 5, px: .75, shadow: 0 }, mid: { lod: 1, trees: .8, cells: 1, house: 1000, road: 8, px: 1, shadow: 1024 }, high: { lod: 1.35, trees: 1.15, cells: 2, house: 1700, road: 12, px: 1.5, shadow: 2048 } };
+const QUAL = { low: { lod: .7, trees: .5, cells: 1, house: 600, road: 5, px: TOUCH ? .5 : .75, shadow: 0, cars: 4 }, mid: { lod: 1, trees: .8, cells: 1, house: 1000, road: 8, px: 1, shadow: 1024 }, high: { lod: 1.35, trees: 1.15, cells: 2, house: 1700, road: 12, px: 1.5, shadow: 2048 } };
 
 // ---------- Szene: Fern- und Nahbereich getrennt gerendert (200 km Sicht ohne Tiefenflimmern) ----------
 const R = new THREE.WebGLRenderer({ canvas: $('c'), antialias: true, powerPreference: 'high-performance' }); R.autoClear = false; R.info.autoReset = false; R.shadowMap.type = THREE.PCFShadowMap;
@@ -36,10 +37,11 @@ addEventListener('resize', size); applyQual();
 
 // ---------- Geräte ----------
 const trainer = new Trainer(), hr = new HeartRate(), sim = new Simulator(); let dev = null, simW = 150;
+const noBt = () => { if (navigator.bluetooth) return false; $('msg').textContent = /iPhone|iPad|Macintosh/.test(navigator.userAgent) && TOUCH ? 'Safari auf iPhone und iPad kann keine Bluetooth-Trainer verbinden. Nimm ein Android-Handy mit Chrome oder den PC.' : isSecureContext ? 'Dieser Browser kann kein Bluetooth. Nimm Chrome oder Edge.' : 'Bluetooth geht nur über eine https-Adresse. Öffne die App über den Tunnel-Link.'; return true; };
 const fail = e => { if (e && e.name !== 'NotFoundError' && e.name !== 'AbortError') $('msg').textContent = e.message; };
-function devUI() { const on = (b, x, t) => { b.classList.toggle('on', x); b.lastElementChild.textContent = t; }, ok = trainer.state === 'connected'; on($('bTr'), ok, ok ? trainer.name || 'verbunden' : /connecting/.test(trainer.state) ? 'verbindet …' : 'verbinden'); on($('bHr'), hr.state === 'connected', hr.state === 'connected' ? hr.name || 'verbunden' : 'verbinden'); on($('bSim'), dev === sim, dev === sim ? 'aktiv, Tasten + und −' : 'Tastatur testen'); }
-$('bTr').onclick = async e => { $('msg').textContent = ''; if (trainer.state === 'connected') { await trainer.disconnect(); dev = null; return devUI(); } try { const p = e.shiftKey ? trainer.connectAny() : trainer.connect(); devUI(); await p; if (trainer.state === 'connected') { sim.disconnect(); dev = trainer; } } catch (x) { fail(x); } devUI(); };
-$('bHr').onclick = async () => { $('msg').textContent = ''; try { if (hr.state === 'connected') await hr.disconnect(); else await hr.connect(); } catch (x) { fail(x); } devUI(); };
+function devUI() { const on = (b, x, t) => { b.classList.toggle('on', x); b.lastElementChild.textContent = t; }, ok = trainer.state === 'connected'; on($('bTr'), ok, ok ? trainer.name || 'verbunden' : /connecting/.test(trainer.state) ? 'verbindet …' : 'verbinden'); on($('bHr'), hr.state === 'connected', hr.state === 'connected' ? hr.name || 'verbunden' : 'verbinden'); on($('bSim'), dev === sim, dev === sim ? (TOUCH ? 'aktiv' : 'aktiv, Tasten + und −') : 'Watt selbst einstellen'); }
+$('bTr').onclick = async e => { $('msg').textContent = ''; if (noBt()) return; if (trainer.state === 'connected') { await trainer.disconnect(); dev = null; return devUI(); } try { const p = e.shiftKey ? trainer.connectAny() : trainer.connect(); devUI(); await p; if (trainer.state === 'connected') { sim.disconnect(); dev = trainer; } } catch (x) { fail(x); } devUI(); };
+$('bHr').onclick = async () => { $('msg').textContent = ''; if (noBt()) return; try { if (hr.state === 'connected') await hr.disconnect(); else await hr.connect(); } catch (x) { fail(x); } devUI(); };
 $('bSim').onclick = async () => { if (dev === sim) { dev = null; sim.disconnect(); } else { await sim.connect(); sim.setWatts(simW); dev = sim; } devUI(); };
 for (const d of [trainer, hr]) d.addEventListener('state', devUI); trainer.addEventListener('error', e => fail(e.detail)); $('bLog').onclick = () => save('radwelt-trainer-protokoll.txt', trainer.exportLog() || 'Noch keine Daten.');
 
@@ -56,7 +58,7 @@ $('gpx').onchange = async e => { const f = e.target.files[0]; e.target.value = '
 async function open(id, force) {
   if (!id || (route?.id === id && !force)) return; $('fade').classList.add('on'); const r = await (await fetch(`/r/${id}/route.json`)).json(); P.route = id; store(); world?.dispose();
   r.flag = new Uint8Array(r.n); for (const [a, b] of r.bridges) r.flag.fill(1, a, b + 1); for (const [a, b] of r.tunnels) r.flag.fill(2, a, b + 1); r.skipAt = new Set(r.skips.map(s => s.at));
-  route = r; track = new Track(r); world = new World(near, far, r, q); S = { d: 0, v: 0 }; photos = null; setStart(0);
+  route = r; track = new Track(r); world = new World(near, far, r, q); world.traffic = new Traffic(world); S = { d: 0, v: 0 }; photos = null; setStart(0);
   fetch(`/r/${id}/photos.json`).then(x => x.ok ? x.json() : null).then(j => { if (route === r) photos = j?.items || null; }).catch(() => { });
   for (const b of document.querySelectorAll('#list button')) b.setAttribute('aria-pressed', b.dataset.id === id);
   const L = routes.find(x => x.id === id); $('rname').textContent = r.name; $('rdesc').textContent = L?.desc || `${de(r.km, 1)} km mit ${de(r.up)} Höhenmetern`; if (L) { $('prof').setAttribute('viewBox', '0 0 400 96'); $('prof').innerHTML = `<path d="${profilePath(L.y, 400, 96)}" fill="#0b6b3a"/>`; }
@@ -78,14 +80,15 @@ $('lobby').onclick = async e => { const r = net.lobby.find(x => x.id === +e.targ
 // ---------- Fahrt ----------
 function ride() {
   if (!dev && trainer.state === 'connected') dev = trainer; if (!dev) return void ($('msg').textContent = 'Verbinde zuerst deinen Trainer oder wähle „Ohne Trainer“.'); $('msg').textContent = '';
-  mode = 'ride'; document.body.classList.remove('menu'); $('hud').hidden = false; time = climb = 0; refY = track.y(S.d); paused = false; $('kPause').textContent = 'Pause'; rig.snap = true; lastSkip = -1; last1 = 0; hud.reset(); rec.ftp = P.ftp; rec.title = route.name; rec.start(); navigator.wakeLock?.request('screen').then(w => lock = w).catch(() => { }); document.activeElement?.blur();
+  mode = 'ride'; document.body.classList.remove('menu'); $('hud').hidden = false; time = climb = 0; refY = track.y(S.d); paused = false; $('kPause').textContent = 'Pause'; rig.snap = true; lastSkip = -1; last1 = 0; hud.reset(); $('kMi').hidden = $('kPl').hidden = dev !== sim; if (TOUCH) document.documentElement.requestFullscreen?.().then(() => screen.orientation?.lock?.('landscape')).catch(() => { }); rec.ftp = P.ftp; rec.title = route.name; rec.start(); navigator.wakeLock?.request('screen').then(w => lock = w).catch(() => { }); document.activeElement?.blur();
 }
 function end() {
   mode = 'menu'; document.body.classList.add('menu'); $('hud').hidden = true; lock?.release?.(); net.send({ t: 'leave' }); rec.stop?.(); rig.snap = true;
   if (time > 5) { const s = rec.summary(), rows = [['Strecke', de((S.d - startD) / 1000, 2) + ' km'], ['Zeit', clock(time)], ['Aufstieg', de(climb) + ' hm'], ['Ø Leistung', de(s.avgPower || 0) + ' W'], ['Normalisierte Leistung', de(s.normalizedPower || 0) + ' W'], ['Maximum', de(s.maxPower || 0) + ' W'], ['Arbeit', de(s.workKJ || 0) + ' kJ']]; if (s.avgHr) rows.push(['Ø Puls', de(s.avgHr)]); $('sumB').innerHTML = rows.map(([a, b]) => `<span>${a}</span><b>${b}</b>`).join(''); $('sum').showModal(); } setStart(S.d);
 }
 const pause = () => { paused = !paused; $('kPause').textContent = paused ? 'Weiter' : 'Pause'; }, wave = () => { net.send({ t: 'hi', k: 1 }); hud.toast('Du winkst der Gruppe zu', 1200); };
-$('ride').onclick = ride; $('kEnd').onclick = end; $('sumX').onclick = () => $('sum').close(); $('tcx').onclick = () => save(`radwelt-${route.id}-${new Date().toISOString().slice(0, 10)}.tcx`, rec.toTCX()); $('kPause').onclick = pause; $('kCam').onclick = () => rig.toggle(); $('kHi').onclick = wave;
+$('ride').onclick = ride; $('kEnd').onclick = end; $('sumX').onclick = () => $('sum').close(); $('tcx').onclick = () => save(`radwelt-${route.id}-${new Date().toISOString().slice(0, 10)}.tcx`, rec.toTCX()); $('kPause').onclick = pause; $('kCam').onclick = () => rig.toggle(); $('kHi').onclick = wave; $('kPl').onclick = () => sim.setWatts(simW = clamp(simW + 10, 0, 1500)); $('kMi').onclick = () => sim.setWatts(simW = clamp(simW - 10, 0, 1500));
+{ let id = null, x = 0, y = 0; const c = $('c'); c.onpointerdown = e => { if (mode !== 'ride' || id !== null) return; id = e.pointerId; x = e.clientX; y = e.clientY; c.setPointerCapture(id); }; c.onpointermove = e => { if (e.pointerId === id) rig.drag = [(e.clientX - x) / Math.min(innerWidth, 900) * 5, (y - e.clientY) / innerHeight * 1.2]; }; c.onpointerup = c.onpointercancel = e => { if (e.pointerId === id) { id = null; rig.drag = null; } }; }
 rig.onButton = n => ({ view: () => rig.toggle(), wave, pause })[n]?.(); net.addEventListener('hi', e => hud.toast(`${e.detail.name} winkt dir zu`));
 addEventListener('keydown', e => { if (mode !== 'ride' || $('sum').open) return; const k = e.key; if (rig.key(k, true)) return e.preventDefault(); if (k === 'c') rig.toggle(); else if (k === 'w') wave(); else if (k === ' ') { e.preventDefault(); if (!e.repeat) pause(); } else if (k === 'b') brake = true; else if (k === 'a') lane = clamp(lane - .25, -2, 2); else if (k === 'd') lane = clamp(lane + .25, -2, 2); else if (dev === sim && (k === '+' || k === '-')) sim.setWatts(simW = clamp(simW + (k === '+' ? 10 : -10), 0, 1500)); });
 addEventListener('keyup', e => { rig.key(e.key, false); if (e.key === 'b') brake = false; }); addEventListener('blur', () => rig.keys.clear());
@@ -109,8 +112,9 @@ let manual = false; function tick(now) {
   const p = track.at(S.d, lane, A, world), grade = track.grade(S.d); put(me.g, p); me.update(dt, { cad: mode === 'menu' ? 70 : watts > 5 ? cad || 75 : 0, v: mode === 'menu' ? 0 : S.v, lean: clamp(-track.curve(S.d) * S.v * S.v / 9.81, -.5, .5), watts, grade, kg: P.kg }); me.g.visible = !(mode === 'ride' && rig.view === 1);
   for (const [id, o] of net.pack) { if (mode !== 'ride' || o.r.route !== route.id) continue; let e = others.get(id); if (!e) { e = { o, r: new Rider(o.r.look) }; e.tag = nameTag(o.r.name); e.r.g.add(e.tag); near.add(e.r.g); others.set(id, e); } const tgt = o.r.d + o.r.v * Math.min(1.5, (now - o.t) / 1000); o.d += o.r.v * dt; o.d += (tgt - o.d) * (Math.abs(tgt - o.d) > 40 ? 1 : Math.min(1, dt * 2)); e.o = o; e.r.g.visible = Math.abs(o.d - S.d) < 900 && o.d < track.len; if (e.r.g.visible) { put(e.r.g, track.at(o.d, .9 - (id % 4) * .7, B, world)); e.r.set(o.r.look); e.r.update(dt, { cad: o.r.c, v: o.r.v, watts: o.r.w, kg: o.r.kg || 75 }); } }
   for (const [id, e] of others) if (!net.pack.has(id) || mode !== 'ride' || net.pack.get(id).r.route !== route.id) { near.remove(e.r.g); others.delete(id); }
+  world.traffic.update(dt, p, S.v, q.cars ?? 8);
   const tunnel = world.updateTunnel(p.i); rig.update(dt, { mode, p, speed: S.v, grade, tunnel, bridge: route.flag[p.i] === 1, ahead: track.at(Math.min(track.len, S.d + (rig.view ? 24 : 14)), rig.view ? lane : 0, C, world), world });
-  if (now - lastW > 180) { lastW = now; pend = world.update(rig.eye.x, rig.eye.z, now); world.updateRoad(p.i); put(me.g, p); cam.position.copy(rig.eye).sub(world.o); cam.updateMatrixWorld(); }
+  if (now - lastW > 180) { lastW = now; pend = world.update(rig.eye.x, rig.eye.z, now); world.updateRoad(p.i); world.showGrass(rig.eye.x, rig.eye.z); put(me.g, p); cam.position.copy(rig.eye).sub(world.o); cam.updateMatrixWorld(); }
   const f = Math.min(1, dt * 3); sun.intensity += ((tunnel ? .25 : 2.9) - sun.intensity) * f; hemi.intensity += ((tunnel ? .6 : 2.15) - hemi.intensity) * f; const g = me.g.position, sn = 140 / (q.shadow || 1024); sun.target.position.set(Math.round(g.x / sn) * sn, g.y, Math.round(g.z / sn) * sn); sun.position.copy(sun.target.position).addScaledVector(SUN, 200);
   camF.position.copy(cam.position); camF.quaternion.copy(cam.quaternion); sky.position.copy(cam.position); R.info.reset(); R.clear(); R.render(far, camF); R.clearDepth(); R.render(near, cam);
   if (mode === 'ride') hud.fast({ watts, cad, grade, hr: hr.data?.hr || D.hr, v: S.v, time, dist: S.d - startD, climb, ele: p.y, left: track.len - S.d, ftp: P.ftp, kg: P.kg }); frames++; if (now - fpsT > 1000) { window.__rw = { fps: frames, pend, calls: R.info.render.calls, tris: R.info.render.triangles, tex: R.info.memory.textures, d: S.d }; frames = 0; fpsT = now; }
