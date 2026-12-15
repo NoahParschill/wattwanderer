@@ -44,6 +44,10 @@ MAPILLARY_TOKEN=...
 
 © OpenStreetMap-Mitwirkende (ODbL, über Geofabrik), ESA WorldCover, Sentinel-2 cloudless von EOX, AWS Terrain Tiles, Geobasis NRW, Bayerische Vermessungsverwaltung, basemap.at, Geoportale Nazionale (Italien), Mapillary, Panoramax. Für die Daten gelten die Lizenzen der jeweiligen Anbieter.
 
+## Originaltreue der 3D-Strecken
+
+Der [Entwicklungsplan für die 3D-Strecken](docs/ORIGINALTREUE.md) beschreibt, welche Details aus Messdaten stammen, wie wir Lücken schließen wollen und wie sich die Darstellung mit Straßenfotos vergleichen lässt.
+
 ## 3D-Benchmark
 
 Benötigt Edge und eine lokal gebaute Strecke mit Kacheln und Gebäuden (Name in der Umgebungsvariable `BENCH_ROUTE`, sonst `alpe-adria`). Port 18187 muss frei sein. Die Skripte starten und beenden den Testserver selbst.
