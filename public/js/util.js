@@ -56,6 +56,11 @@ export class RoadProfile {
     this.widths = new Float64Array(n);
   }
   width(i) { return this.segments[this.index[i] ?? 0]; }
+  markings(i) {
+    const [width, surface, kind] = this.width(i);
+    if (surface !== 'asphalt' || width < 5.2 || !/^(motorway|trunk|primary|secondary|tertiary)$/.test(kind)) return 0;
+    return width >= 6 && kind !== 'tertiary' ? 2 : 1;
+  }
   smoothW(i) {
     if (this.widths[i]) return this.widths[i];
     let sum = 0;
