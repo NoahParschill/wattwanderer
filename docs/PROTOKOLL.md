@@ -2,6 +2,21 @@
 
 Jeder Arbeitsschritt: was, warum, was entfernt wurde und weshalb, und was geprüft ist. Neueste Einträge oben.
 
+## 2026-12-15 – Übersichtskarte im Menü
+
+**Was:** Beim Auswählen einer Strecke zeigt das Menü eine Karte über dem Höhenprofil (`lib/map.js`, Abruf über `/r/<id>/map.webp` und `map.json`).
+- Passend auf die Strecke skaliert.
+- Satellitenbild (Sentinel-2 cloudless) mit Relief aus den Höhendaten.
+- Strecke mit Start und Ziel (bei Runden „Start und Ziel“), bis zu 12 Orte ohne Überlappung, Maßstab.
+- Kleine Lagekarte mit mindestens 1.800 km Breite, die zeigt, wo in Europa die Strecke liegt.
+- Der gewählte Startpunkt erscheint auf der Karte und lässt sich per Tippen auf die Karte setzen (nächster Streckenpunkt).
+
+**Warum:** Wunsch: Route im Menü auf passend skalierter Weltkarte. Die Karte wird auf dem Host aus denselben Quellen wie die 3D-Welt gebaut und gespeichert. Der Browser fragt keinen fremden Kartendienst an, auch nicht für private Runden.
+
+**Entfernt:** Hinweistext „Klick ins Profil …“, ersetzt durch „Tippe auf Karte oder Profil …“.
+
+**Geprüft:** Im Browser am PC und in Handybreite. Tippen auf Villach setzt den Start auf km 366,4. Die Karte wird neu gebaut, wenn die Strecke neuer ist. Bauzeit 2–4 s.
+
 ## 2026-12-15 – Bergpanorama und schnellere Bildauswertung
 
 **Was (Panorama):**

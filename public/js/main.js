@@ -82,6 +82,7 @@ async function open(id, force) {
   P.route = id; store(); world?.dispose();
   r.flag = new Uint8Array(r.n); for (const [a, b] of r.bridges) r.flag.fill(1, a, b + 1); for (const [a, b] of r.tunnels) r.flag.fill(2, a, b + 1); r.skipAt = new Set(r.skips.map(s => s.at));
   route = r; track = new Track(r); world = new World(near, far, r, q); world.traffic = new Traffic(world); S = { d: 0, v: 0 }; photos = null; setStart(0);
+  mapPts = null; $('mpin').style.display = 'none'; $('rmap').src = `/r/${id}/map.webp`; fetch(`/r/${id}/map.json`).then(x => x.ok ? x.json() : null).then(j => { if (route === r && j) { mapPts = j; pinMap(); } }).catch(() => { });
   fetch(`/r/${id}/photos.json`).then(x => x.ok ? x.json() : null).then(j => { if (route === r) photos = j?.items || null; }).catch(() => { });
   for (const b of document.querySelectorAll('#list button')) b.setAttribute('aria-pressed', b.dataset.id === id);
   const L = routes.find(x => x.id === id); $('rname').textContent = r.name; $('rdesc').textContent = L?.desc || `${de(r.km, 1)} km mit ${de(r.up)} Höhenmetern`; if (L) { $('prof').setAttribute('viewBox', '0 0 400 96'); $('prof').innerHTML = `<path d="${profilePath(L.y, 400, 96)}" fill="#0b6b3a"/>`; }
@@ -89,7 +90,10 @@ async function open(id, force) {
   setTimeout(() => { if (request === selection) $('fade').classList.remove('on'); }, 900);
   return true;
 }
-function setStart(d) { startD = clamp(d, 0, Math.max(0, track.len - 200)); S.d = startD; S.v = 0; rig.snap = true; $('pin').style.left = startD / track.len * 100 + '%'; const i = startD / route.step, p = [...route.places].reverse().find(p => p.i <= i + 60); $('startAt').textContent = startD < 100 ? `Start am Anfang${route.places[0] ? ' in ' + route.places[0].name : ''}. Klick ins Profil, um woanders zu starten.` : `Start bei km ${de(startD / 1000, 1)}${p ? ', ' + p.name : ''}`; }
+// Übersichtskarte: Startpunkt anzeigen und per Tippen wählen (nächster Streckenpunkt)
+let mapPts = null; const pinMap = () => { if (!mapPts || !route) return; const i = startD / route.step; let b = mapPts.pts[0]; for (const p of mapPts.pts) if (Math.abs(p[0] - i) < Math.abs(b[0] - i)) b = p; const m = $('mpin'); m.style.display = 'block'; m.style.left = b[1] / mapPts.w * 100 + '%'; m.style.top = b[2] / mapPts.h * 100 + '%'; };
+$('mapWrap').onclick = e => { if (!mapPts || !track || loading) return; const r = $('mapWrap').getBoundingClientRect(), x = (e.clientX - r.left) / r.width * mapPts.w, y = (e.clientY - r.top) / r.height * mapPts.h; let b = null, bd = 1e9; for (const p of mapPts.pts) { const d = Math.hypot(p[1] - x, p[2] - y); if (d < bd) { bd = d; b = p; } } if (b && bd < 40) setStart(b[0] * route.step); };
+function setStart(d) { startD = clamp(d, 0, Math.max(0, track.len - 200)); S.d = startD; S.v = 0; rig.snap = true; $('pin').style.left = startD / track.len * 100 + '%'; const i = startD / route.step, p = [...route.places].reverse().find(p => p.i <= i + 60); $('startAt').textContent = startD < 100 ? `Start am Anfang${route.places[0] ? ' in ' + route.places[0].name : ''}. Tippe auf Karte oder Profil, um woanders zu starten.` : `Start bei km ${de(startD / 1000, 1)}${p ? ', ' + p.name : ''}`;  pinMap(); }
 const pick = e => { if (!track || loading) return; const b = $('profWrap').getBoundingClientRect(); setStart((e.clientX - b.left) / b.width * track.len); };
 $('profWrap').onpointerdown = e => { $('profWrap').setPointerCapture(e.pointerId); pick(e); $('profWrap').onpointermove = pick; }; $('profWrap').onpointerup = () => $('profWrap').onpointermove = null;
 if (!BIKES[P.bike]) P.bike = Object.keys(BIKES)[0];

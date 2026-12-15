@@ -32,3 +32,6 @@ body:not(.menu) #credits{white-space:nowrap;overflow:hidden;text-overflow:ellips
 @media(max-height:540px){#hud>div{zoom:.58}#hud>#keys{zoom:.85;bottom:8px}#prof2{display:block;left:560px;right:370px}#hud>#toast{zoom:.7}#credits{display:none}#menu{padding:10px}}
 @media(max-width:760px){body.menu{overflow:auto}#menu{position:absolute;inset:0;overflow:auto;align-content:start;background:rgba(169,211,234,.55);pointer-events:auto}#bikes{grid-template-columns:1fr 1fr}}
 @media(max-width:760px) and (min-height:541px){#hud>div{zoom:.62}#hud>#keys{zoom:.82;flex-wrap:wrap;right:20px}#bl{bottom:150px}#place{top:140px}#pack{top:240px}#prof2{display:block;left:20px;right:20px;bottom:320px;height:110px}#credits{display:none}}
+
+/* Übersichtskarte im Menü: passend skaliert, Startpunkt per Tippen */
+#mapWrap{position:relative;margin-top:10px;aspect-ratio:960/600;border-radius:10px;overflow:hidden;background:#cfe3ee;cursor:crosshair}#rmap{display:block;width:100%;height:100%;object-fit:cover}#rmap:not([src]){visibility:hidden}#mpin{position:absolute;left:0;top:0;width:12px;height:12px;margin:-9px 0 0 -9px;border-radius:50%;background:#fff;border:3px solid var(--red);box-shadow:0 1px 4px #0007;pointer-events:none;display:none}

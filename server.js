@@ -1,5 +1,6 @@
 // Radwelt-Server: liefert App + Geländekacheln, verwaltet Streckenimport und Multiplayer.
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import zlib from 'node:zlib'; import os from 'node:os'; import { WebSocketServer } from 'ws';
+import { routeMap } from './lib/map.js';
 import { makePool } from './lib/pool.js'; import { loadRoute } from './lib/route.js'; import { importRoute, jobs } from './lib/import.js';
 const ROOT = import.meta.dirname, PORT = +process.env.PORT || 8080, pool = makePool(Math.max(2, Math.min(4, os.cpus().length - 2)));
 const MIME = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', json: 'application/json', webp: 'image/webp', png: 'image/png', jpg: 'image/jpeg', svg: 'image/svg+xml', woff2: 'font/woff2', bin: 'application/octet-stream' };
@@ -21,6 +22,7 @@ const server = http.createServer(async (q, s) => {
     if (p === '/api/lan') return json(s, isLocal(q) ? { urls: Object.values(os.networkInterfaces()).flat().filter(i => i.family === 'IPv4' && !i.internal).map(i => `http://${i.address}:${PORT}`) } : {});
     if (p === '/api/import' && q.method === 'POST') { if (!isLocal(q)) return json(s, { error: 'Strecken importieren geht nur am Host-PC.' }, 403); const c = []; let n = 0; for await (const d of q) { n += d.length; if (n > 40e6) return json(s, { error: 'Datei zu groß (max. 40 MB).' }, 413); c.push(d); } return json(s, await importRoute(Buffer.concat(c).toString('utf8'), u.searchParams.get('name') || '')); }
     if ((m = /^\/r\/([a-z0-9-]+)\/route\.json$/.exec(p))) return file(q, s, path.join(RDIR, m[1], 'route.json'));
+    if ((m = /^\/r\/([a-z0-9-]+)\/map\.(webp|json)$/.exec(p))) { if (!fs.existsSync(path.join(RDIR, m[1], 'route.json'))) { s.writeHead(404); return s.end(); } const o = await routeMap(m[1]); return file(q, s, m[2] === 'webp' ? o.webp : o.json, 'no-cache'); } // Übersichtskarte fürs Menü
     if ((m = /^\/r\/([a-z0-9-]+)\/(photos\.json|img\/[\w-]+\.(?:jpg|webp))$/.exec(p))) return file(q, s, path.join(RDIR, m[1], m[2]), 'max-age=86400');
     if ((m = /^\/r\/([a-z0-9-]+)\/t\/(\d+)\/(-?\d+)_(-?\d+)\.(bin|webp)$/.exec(p))) { const [, id, sz, ix, iz, e] = m; if (!allowed(id, +sz, +ix, +iz)) { s.writeHead(404); return s.end(); } const b = await pool({ kind: 't', id, size: +sz, ix: +ix, iz: +iz }, 5); return file(q, s, b + '.' + e, 'max-age=3600'); }
     if ((m = /^\/r\/([a-z0-9-]+)\/o\/(-?\d+)_(-?\d+)\.json$/.exec(p))) { const [, id, ix, iz] = m; if (!fs.existsSync(path.join(RDIR, id, 'osm', `${ix}_${iz}.json`))) return json(s, {}); const b = await pool({ kind: 'o', id, ix: +ix, iz: +iz }, 6); return file(q, s, b, 'max-age=3600'); }
