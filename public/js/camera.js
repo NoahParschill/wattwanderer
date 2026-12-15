@@ -40,10 +40,10 @@ export class CameraRig {
       const a = Math.atan2(p.tx, p.tz) + .75 + Math.sin(this.t * .12) * .3; e.set(p.x + Math.sin(a) * 4.8, p.y + 1.5, p.z + Math.cos(a) * 4.8); l.set(p.x, p.y + .95, p.z);
       const side = l.clone().sub(e).cross(UP).normalize().multiplyScalar(innerWidth > 1180 ? -.12 : 0); e.add(side); l.add(side); follow = 3;
     } else if (this.view === 0) {
-      const b = s.tunnel ? 3.6 : (7.2 + s.speed * .16) * this.zoom, h = s.tunnel ? 2.1 : 3.5 * this.zoom, w = Math.abs(this.yaw) / Math.PI;
+      const b = s.tunnel ? 3.6 : (6.6 + s.speed * .15) * this.zoom, h = s.tunnel ? 2.1 : 2.7 * this.zoom /* tiefer und flacher: mehr Panorama im Bild */, w = Math.abs(this.yaw) / Math.PI;
       e.set(p.x - fx * b, p.y + h - s.grade * .03, p.z - fz * b);
       const ax = p.x + fx * 13, az = p.z + fz * 13, turn = clamp(w * 4, 0, 1);
-      l.set((s.ahead.x * (1 - turn) + ax * turn) * .62 + p.x * .38, (s.ahead.y * (1 - turn) + p.y * turn) * .62 + p.y * .38 + 1.25 + this.pitch * 9, (s.ahead.z * (1 - turn) + az * turn) * .62 + p.z * .38);
+      l.set((s.ahead.x * (1 - turn) + ax * turn) * .62 + p.x * .38, (s.ahead.y * (1 - turn) + p.y * turn) * .62 + p.y * .38 + 1.55 + this.pitch * 9, (s.ahead.z * (1 - turn) + az * turn) * .62 + p.z * .38);
     } else {
       const bob = Math.sin(this.t * 9) * Math.min(1, s.speed / 6) * .008; e.set(p.x + p.tx * .3, p.y + 1.62 + bob, p.z + p.tz * .3);
       const turn = clamp(Math.abs(this.yaw) * 1.6, 0, 1); l.set((s.ahead.x * (1 - turn)) + (p.x + fx * 20) * turn, (s.ahead.y * (1 - turn) + p.y * turn) + 1.25 + this.pitch * 14, (s.ahead.z * (1 - turn)) + (p.z + fz * 20) * turn); follow = 22; aim = 12;

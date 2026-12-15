@@ -12,7 +12,7 @@ const QUAL = { low: { lod: .7, trees: .5, cells: 1, house: 600, road: 5, px: TOU
 // ---------- Szene: Fern- und Nahbereich getrennt gerendert (200 km Sicht ohne Tiefenflimmern) ----------
 const R = new THREE.WebGLRenderer({ canvas: $('c'), antialias: true, powerPreference: 'high-performance' }); R.autoClear = false; R.info.autoReset = false; R.shadowMap.type = THREE.PCFShadowMap;
 const near = new THREE.Scene(), far = new THREE.Scene(), cam = new THREE.PerspectiveCamera(58, 1, .25, 9000), camF = new THREE.PerspectiveCamera(58, 1, 60, 260000);
-const HAZE = new THREE.Color('#cfe3ee'); near.fog = far.fog = new THREE.Fog(HAZE, 1, 62000);
+const HAZE = new THREE.Color('#cfe3ee'); near.fog = far.fog = new THREE.Fog(HAZE, 1, 32000) /* stärkerer Dunst: Bergketten wirken gestaffelt */;
 const sun = new THREE.DirectionalLight('#fff0d0', 2.9), hemi = new THREE.HemisphereLight('#dcecff', '#b9c08c', 2.15), SUN = new THREE.Vector3(.42, .74, .52).normalize();
 sun.castShadow = true; sun.shadow.intensity = .72; Object.assign(sun.shadow.camera, { left: -70, right: 70, top: 70, bottom: -70, near: 1, far: 420 }); sun.shadow.bias = -.0004; sun.shadow.normalBias = .06; near.add(sun, sun.target, hemi);
 const sky = new THREE.Mesh(new THREE.SphereGeometry(200000, 32, 20), new THREE.ShaderMaterial({

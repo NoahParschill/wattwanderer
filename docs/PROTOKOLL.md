@@ -2,6 +2,36 @@
 
 Jeder Arbeitsschritt: was, warum, was entfernt wurde und weshalb, und was geprüft ist. Neueste Einträge oben.
 
+## 2026-12-15 – Bergpanorama und schnellere Bildauswertung
+
+**Was (Panorama):**
+- Gelände im Mittelgrund feiner: 4.096-m-Kacheln mit 32 statt 64 m Gitter, 16.384-m-Kacheln mit 85 statt 170 m, Höhendaten eine Zoomstufe feiner.
+- Felswände: steile Hänge ohne kräftiges Grün werden grauer Fels mit weichen Schichtbändern. Neigung und Höhe werden vorher geglättet, weil die Höhendaten außerhalb Bayerns gestuft sind (sonst eckige Streifenflecken).
+- Waldflächen: Baumkronen als Zellmuster im Bodenshader, scharf in jeder Entfernung, ausgeblendet wo es flimmern würde.
+- Bäume ab 30 m im Fernmodus: Kronen bis 30 % breiter (geschlossenes Kronendach), Stämme werden dunkles Unterholz, Laub etwas dunkler.
+- Stärkerer Dunst mit der Entfernung (Nebelweite 32 statt 62 km), damit Bergketten gestaffelt wirken.
+- Verfolgerkamera tiefer (2,7 statt 3,5 m) und flacher: mehr Panorama im Bild.
+- Brücken-Clip startet jetzt auf der Brücke (km 432,8). Vorher endete er 60 m davor im Wald.
+- Grado: Wasser aus der Landbedeckung direkt neben der Strecke wird Böschung. Wohngebiete: braune, fleckige Vorgärten werden ruhiger Rasen. Gehwege jetzt auch an der Straße, auf der die Strecke selbst verläuft.
+
+**Warum:** Vergleich mit dem echten 360°-Foto an der Brücke bei Dogna. Echt: offener Blick auf einen bewaldeten Berg mit Felswänden. Bei uns: glatte grüne Hügel, Wald als Fläche, Blick durch einzelne Stämme.
+
+**Was (Bildauswertung):**
+- Vorprüfung mit Mapillarys eigenen Straßenumrissen, bevor ein Foto geladen und erkannt wird. Vorher wurden zwei Drittel der Fotos erst danach verworfen.
+- Bildadresse kommt mit der Sammelabfrage, spart eine Abfrage je Foto.
+- Speicher je Foto (Umrisse und Segmentierung) unter `data/cache/photos/seg/`. Er bleibt gültig, wenn die Strecke neu eingelesen wird oder Strecken sich überlappen.
+- `tools/scan-parallel.mjs`: mehrere Prozesse in 12-km-Blöcken, Rechenkerne werden aufgeteilt (`SCAN_THREADS`).
+
+**Warum:** Zeitmessung auf einer privaten Runde: 12,5 s je Foto, davon 38 % Netz, 25 % Erkennung, 35 % Schilder, alles nacheinander.
+
+**Entfernt:** Feste Nebelweite 62 km und Kamerahöhe 3,5 m (Gründe oben).
+
+**Geprüft:** 72 Tests bestanden. Testbilder an der Brücke neben dem echten Foto.
+
+**Gemessen:** Test mit 2 Prozessen auf km 100–108 (abgebrochen für die Übergabe an den Laptop, fertige Abschnitte bleiben im Cache): ländlich 15–45 s je 300 m, an der A8 mit bis zu 1.700 Fotos und vielen Wegweisern je 300 m 90–245 s. Bremse ist dort das Lesen der Schilder.
+
+**Offen:** Schilder schneller lesen (nur neue Schildstandorte, weniger Originale). Der Gipfel mit den Felswänden liegt im Spielbild knapp oberhalb des Bildrands. Die Bäume am Hang sind noch heller als der echte Wald.
+
 ## 2026-12-15 – Gehwege, Tankstellen, glatteres Profil, sechs Clips
 
 **Was:** Gehwege an bebauten Nebenstraßen, Tankstellen aus OpenStreetMap, Strecke über Seen auf Land gemalt, Höhenprofil außerhalb amtlicher Höhen stärker geglättet (Alpe-Adria jetzt 2.435 statt 2.953 hm), feine Bäume nur bis 30 m. Sechs Clips gerendert.
