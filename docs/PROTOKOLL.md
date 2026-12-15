@@ -2,6 +2,18 @@
 
 Jeder Arbeitsschritt: was, warum, was entfernt wurde und weshalb, und was geprüft ist. Neueste Einträge oben.
 
+## 2026-12-15 – Gehwege, Tankstellen, glatteres Profil, sechs Clips
+
+**Was:** Gehwege an bebauten Nebenstraßen, Tankstellen aus OpenStreetMap, Strecke über Seen auf Land gemalt, Höhenprofil außerhalb amtlicher Höhen stärker geglättet (Alpe-Adria jetzt 2.435 statt 2.953 hm), feine Bäume nur bis 30 m. Sechs Clips gerendert.
+
+**Warum:** Die 30-m-Höhendaten außerhalb Bayerns erzeugten kurze Schein-Wellen, die am Trainer spürbar wären. Wohnstraßen wirkten ohne Gehwege leer.
+
+**Entfernt:** Nichts.
+
+**Geprüft:** Neuer Test für das Höhenprofil. Anlass: ein Kommentar hatte im ersten Durchlauf eine Codezeile deaktiviert, das fiel erst im Protokoll des Durchlaufs auf. Abnahmeprüfung der vier Alpe-Abschnitte und einer privaten Runde ohne Beanstandung.
+
+**Offen:** Wasser neben dem Damm vor Grado ist noch da (es kommt aus der Landbedeckung, nicht aus der Karte). Fleckiger Boden in Wohnstraßen. Torbogen am Stadttor.
+
 ## 2026-12-14 – Fahrten für Strava, Innenstädte mit echten Läden
 
 **Was:**
