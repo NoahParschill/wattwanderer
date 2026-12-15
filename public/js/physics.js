@@ -98,7 +98,7 @@ export function step(state, input = {}) {
   let v = v0, dist = state?.dist ?? 0, limited = false;
   for (let i = 0; i < n; i++) {
     const res = resistance(s, v);
-    const drive = Math.min(driveForce(s, v), Math.max(0, res) + s.inertia * MAX_START_ACC);
+    const drive = brake ? 0 : Math.min(driveForce(s, v), Math.max(0, res) + s.inertia * MAX_START_ACC);
     let next = Math.max(0, v + ((drive - res) / s.inertia - brake) * h); // rollt nie rückwärts
     limited = next > maxV;
     if (limited) next = Math.max(maxV, Math.min(next, v - LIMIT_ACC * h));

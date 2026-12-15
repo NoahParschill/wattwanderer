@@ -1,4 +1,5 @@
 // Hintergrund-Thread: Geländegitter + Gebäudegeometrie
+import { terrainLevels } from './terrain.js';
 import earcut from '/vendor/earcut/src/earcut.js';
 const hash = (x, y) => { let h = Math.imul(x | 0, 374761393) ^ Math.imul(y | 0, 668265263); h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
 async function tile({ url, size }) {
@@ -9,7 +10,8 @@ async function tile({ url, size }) {
   const ring = []; for (let i = 0; i < N - 1; i++) ring.push(i); for (let j = 0; j < N - 1; j++) ring.push(j * N + N - 1); for (let i = N - 1; i > 0; i--) ring.push((N - 1) * N + i); for (let j = N - 1; j > 0; j--) ring.push(j * N);
   const dep = Math.max(3, size * .035), R = ring.length; ring.forEach((k, q) => { const v = N * N + q; pos.set([pos[k * 3], pos[k * 3 + 1] - dep, pos[k * 3 + 2]], v * 3); nor.set([nor[k * 3], nor[k * 3 + 1], nor[k * 3 + 2]], v * 3); uv[v * 2] = uv[k * 2]; uv[v * 2 + 1] = uv[k * 2 + 1]; const k2 = ring[(q + 1) % R], v2 = N * N + (q + 1) % R; idx[o++] = k; idx[o++] = k2; idx[o++] = v; idx[o++] = k2; idx[o++] = v2; idx[o++] = v; });
   const trees = [], tb = new Uint8Array(b, 8 + N * N * 4), tv = new DataView(b, 8 + N * N * 4); for (let i = 0; i < T; i++) { const p = i * 10, x = tv.getUint16(p, true) / 65535 * size, z = tv.getUint16(p + 2, true) / 65535 * size, fx = Math.min(N - 1.001, x / st), fz = Math.min(N - 1.001, z / st), ix = fx | 0, iz = fz | 0, u = fx - ix, w = fz - iz, y = (h[iz * N + ix] * (1 - u) + h[iz * N + ix + 1] * u) * (1 - w) + (h[(iz + 1) * N + ix] * (1 - u) + h[(iz + 1) * N + ix + 1] * u) * w; trees.push(x, y, z, tb[p + 4] / 5, tb[p + 5], tb[p + 6] / 255, tb[p + 7] / 255, tb[p + 8] / 255, tb[p + 9] / 10); }
-  const tr = new Float32Array(trees); return [{ pos, nor, uv, idx, h, N, lo, hi, trees: tr }, [pos.buffer, nor.buffer, uv.buffer, idx.buffer, h.buffer, tr.buffer]];
+  const { index, error } = terrainLevels(N, h, idx);
+  const tr = new Float32Array(trees); return [{ pos, nor, uv, idx: index, full: idx.length, error, h, N, lo, hi, trees: tr }, [pos.buffer, nor.buffer, uv.buffer, index.buffer, h.buffer, tr.buffer]];
 }
 // --- Gebäude ---
 const hex = s => { const m = /^#([0-9a-f]{3,6})$/i.exec(s || ''); if (m) { const t = m[1].length === 3 ? [...m[1]].map(c => c + c).join('') : m[1]; if (t.length === 6) return [0, 2, 4].map(i => parseInt(t.slice(i, i + 2), 16) / 255); } return { white: [.95, .94, .9], yellow: [.95, .82, .45], red: [.7, .3, .24], brown: [.5, .36, .26], grey: [.65, .65, .66], gray: [.65, .65, .66], beige: [.9, .84, .7], orange: [.9, .6, .35], green: [.5, .65, .48], brick: [.62, .33, .26] }[s] || null; };
@@ -18,15 +20,32 @@ const ROOF = { NR: ['#5a5658', '#8a4536', '#6b4a42', '#4c4a50'], DE: ['#b4573c',
 function obb(p) { let best = null; const n = p.length / 2; for (let i = 0; i < n; i++) { const j = (i + 1) % n, dx = p[j * 2] - p[i * 2], dz = p[j * 2 + 1] - p[i * 2 + 1], l = Math.hypot(dx, dz); if (l < .5) continue; const ux = dx / l, uz = dz / l; let a = 1e9, b = -1e9, c = 1e9, d = -1e9; for (let k = 0; k < n; k++) { const u = p[k * 2] * ux + p[k * 2 + 1] * uz, v = -p[k * 2] * uz + p[k * 2 + 1] * ux; a = Math.min(a, u); b = Math.max(b, u); c = Math.min(c, v); d = Math.max(d, v); } const A = (b - a) * (d - c); if (!best || A < best.A) best = { A, ux, uz, a, b, c, d }; } return best; }
 async function cell({ url, x0, z0, nr }) {
   const r = await fetch(url); if (!r.ok) throw new Error(r.status); const c = await r.json(); if (!c.b) return [null, []]; c.l ??= [];
-  const P = [], N = [], U = [], C = [], K = []; // Position, Normale, UV(Meter), Farbe, Art (0 Wand mit Fenstern,1 glatt,2 Dach)
+  // Ein Gebäude bleibt samt Dach in einem Block. Die Kamera kann so
+  // ganze Straßenzüge ausblenden, auch beim Rendern der Schattenkarte.
+  const blocks = new Map();
+  let P, N, U, C, K;
+  function selectBlock(x, z) {
+    const id = Math.floor((x - x0) / 256) + '/' + Math.floor((z - z0) / 256);
+    if (!blocks.has(id)) blocks.set(id, [[], [], [], [], []]);
+    [P, N, U, C, K] = blocks.get(id);
+  }
   const tri = (a, b, d, col, k, ua, ub, ud) => { const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = d[0] - a[0], vy = d[1] - a[1], vz = d[2] - a[2]; let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l; for (const q of [a, b, d]) { P.push(q[0], q[1], q[2]); N.push(nx, ny, nz); C.push(col[0], col[1], col[2]); K.push(k); } U.push(...(ua || [0, 0]), ...(ub || [0, 0]), ...(ud || [0, 0])); };
   const quad = (a, b, d, e, col, k, u) => { tri(a, b, d, col, k, u?.[0], u?.[1], u?.[2]); tri(a, d, e, col, k, u?.[0], u?.[2], u?.[3]); }; const solids = [];
   const historic = b => /^(tower|city_gate|castle|fort|monument|ruins|bell_tower)$/.test(b.am || '') || /(^|[^a-z])(city_gate|gatehouse|castle|tower)/.test((b.k || '') + ' ' + (b.ok || '')); // Türme und Stadttore: keine Wohnungsfenster
-  c.l.forEach((b, bi) => { const a0 = b.w[0] || b.r[0], H = hash(a0[0] * 10, a0[2] * 10), H2 = hash(a0[2] * 7, a0[0] * 13), cc = nr ? 'NR' : b.cc || 'DE', small = /garag|nebengeb|shed|carport/i.test(b.k || '') || b.h < 3.4, church = /church|kirche|kapelle|chapel|worship/i.test((b.k || '') + (b.ok || '') + (b.am || '')), hall = /industr|commerc|farm|agri|retail|warehouse|halle/i.test((b.k || '') + (b.ok || '')); const s = b.s || 0, R = b.ph ? b.ph.map(v => v / 255) : hex(ROOF[cc][H2 * ROOF[cc].length | 0]), wc = b.fc ? b.fc.map(v => v / 255) : hex(b.c) || (church ? (nr ? hex('#9c5540') : [.96, .94, .88]) : hall ? [[.82, .84, .85], [.62, .42, .3], [.86, .82, .74], [.75, .78, .8]][H * 4 | 0] : hex(WALL[cc][H * WALL[cc].length | 0])), kind = small || church || historic(b) || (b.ok === 'part' && b.c && b.h > 15) ? 1 : hall ? 3 : b.h > 12.5 ? 6 : 0; if (b.am === 'water_tower' || /wasserturm/i.test(b.name || '')) solids.push({ name: b.name, x: a0[0] - x0, z: a0[2] - z0, y: b.y + s, real: 1 });
+  c.l.forEach((b, bi) => { const a0 = b.w[0] || b.r[0], H = hash(a0[0] * 10, a0[2] * 10), H2 = hash(a0[2] * 7, a0[0] * 13), cc = nr ? 'NR' : b.cc || 'DE', small = /garag|nebengeb|shed|carport/i.test(b.k || '') || b.h < 3.4, church = /church|kirche|kapelle|chapel|worship/i.test((b.k || '') + (b.ok || '') + (b.am || '')), hall = /industr|commerc|farm|agri|retail|warehouse|halle/i.test((b.k || '') + (b.ok || '')); selectBlock(a0[0], a0[2]); const s = b.s || 0, R = b.ph ? b.ph.map(v => v / 255) : hex(ROOF[cc][H2 * ROOF[cc].length | 0]), wc = b.fc ? b.fc.map(v => v / 255) : hex(b.c) || (church ? (nr ? hex('#9c5540') : [.96, .94, .88]) : hall ? [[.82, .84, .85], [.62, .42, .3], [.86, .82, .74], [.75, .78, .8]][H * 4 | 0] : hex(WALL[cc][H * WALL[cc].length | 0])), kind = small || church || historic(b) || (b.ok === 'part' && b.c && b.h > 15) ? 1 : hall ? 3 : b.h > 12.5 ? 6 : 0; if (b.am === 'water_tower' || /wasserturm/i.test(b.name || '')) solids.push({ name: b.name, x: a0[0] - x0, z: a0[2] - z0, y: b.y + s, real: 1 });
+    // Fensterreihen an die tatsächliche Traufhöhe anpassen.
+    let eaves = Infinity;
+    for (const roof of b.r) for (let i = 1; i < roof.length; i += 3) {
+      const height = roof[i] - b.y;
+      if (height > 2.2) eaves = Math.min(eaves, height);
+    }
+    const floors = Number.isFinite(eaves) ? Math.max(1, Math.round(eaves / 2.95)) : 0;
+    const floorHeight = floors ? eaves / floors : 2.95;
     const at = (p, i, low) => [p[i * 3] - x0, p[i * 3 + 1] + s - (low && p[i * 3 + 1] < b.y + .3 ? b.e || .7 : 0), p[i * 3 + 2] - z0];
-    b.w.forEach((p, wi) => { const n = p.length / 3; if (n < 3) return; let bl = 0, dx = 1, dz = 0; for (let i = 0; i < n; i++) { const j = (i + 1) % n, x = p[j * 3] - p[i * 3], z = p[j * 3 + 2] - p[i * 3 + 2], l = Math.hypot(x, z); if (l > bl) { bl = l; dx = x / l; dz = z / l; } } const F = [], U0 = []; let mn = 1e9, mxu = -1e9; for (let i = 0; i < n; i++) { const u = p[i * 3] * dx + p[i * 3 + 2] * dz; mn = Math.min(mn, u); mxu = Math.max(mxu, u); U0.push(u); F.push(u, p[i * 3 + 1]); } const len = mxu - mn, sc = Math.max(1, Math.round(len / 2.9)) / (len || 1), o = (bi % 50) * 64 + (wi % 9) * 7; let nx = 0, nz = 0; for (let i = 0; i < n; i++) { const j = (i + 1) % n; nx += (p[i * 3 + 1] - p[j * 3 + 1]) * (p[i * 3 + 2] + p[j * 3 + 2] - 2 * p[2]); nz += (p[i * 3] + p[j * 3] - 2 * p[0]) * (p[i * 3 + 1] - p[j * 3 + 1]); } const T = earcut(F.map((v, i) => v - F[i % 2])); for (let i = 0; i < T.length; i += 3) { let a = T[i], e = T[i + 1], g = T[i + 2]; const A = at(p, a, 1), B = at(p, e, 1), D = at(p, g, 1), cx = (B[1] - A[1]) * (D[2] - A[2]) - (B[2] - A[2]) * (D[1] - A[1]), cz = (B[0] - A[0]) * (D[1] - A[1]) - (B[1] - A[1]) * (D[0] - A[0]); const uv = q => [o + (U0[q] - mn) * sc, (p[q * 3 + 1] - b.y) / 2.95], k = len < 1.7 ? 1 : kind; if (cx * nx + cz * nz >= 0) tri(A, B, D, wc, k, uv(a), uv(e), uv(g)); else tri(A, D, B, wc, k, uv(a), uv(g), uv(e)); } });
+    b.w.forEach((p, wi) => { const n = p.length / 3; if (n < 3) return; let bl = 0, dx = 1, dz = 0; for (let i = 0; i < n; i++) { const j = (i + 1) % n, x = p[j * 3] - p[i * 3], z = p[j * 3 + 2] - p[i * 3 + 2], l = Math.hypot(x, z); if (l > bl) { bl = l; dx = x / l; dz = z / l; } } const F = [], U0 = []; let mn = 1e9, mxu = -1e9; for (let i = 0; i < n; i++) { const u = p[i * 3] * dx + p[i * 3 + 2] * dz; mn = Math.min(mn, u); mxu = Math.max(mxu, u); U0.push(u); F.push(u, p[i * 3 + 1]); } const len = mxu - mn, sc = Math.max(1, Math.round(len / 2.9)) / (len || 1), o = (bi % 50) * 64 + (wi % 9) * 7; let nx = 0, nz = 0; for (let i = 0; i < n; i++) { const j = (i + 1) % n; nx += (p[i * 3 + 1] - p[j * 3 + 1]) * (p[i * 3 + 2] + p[j * 3 + 2] - 2 * p[2]); nz += (p[i * 3] + p[j * 3] - 2 * p[0]) * (p[i * 3 + 1] - p[j * 3 + 1]); } const T = earcut(F.map((v, i) => v - F[i % 2])); for (let i = 0; i < T.length; i += 3) { let a = T[i], e = T[i + 1], g = T[i + 2]; const A = at(p, a, 1), B = at(p, e, 1), D = at(p, g, 1), cx = (B[1] - A[1]) * (D[2] - A[2]) - (B[2] - A[2]) * (D[1] - A[1]), cz = (B[0] - A[0]) * (D[1] - A[1]) - (B[1] - A[1]) * (D[0] - A[0]); const uv = q => [o + (U0[q] - mn) * sc, (p[q * 3 + 1] - b.y) / floorHeight], k = len < 1.7 ? 1 : kind + 10 * floors; if (cx * nx + cz * nz >= 0) tri(A, B, D, wc, k, uv(a), uv(e), uv(g)); else tri(A, D, B, wc, k, uv(a), uv(g), uv(e)); } });
     for (const p of b.r) { const F = []; for (let i = 0; i < p.length; i += 3) F.push(p[i] - p[0], p[i + 2] - p[2]); const T = earcut(F); for (let i = 0; i < T.length; i += 3) { const A = at(p, T[i]), B = at(p, T[i + 1]), D = at(p, T[i + 2]); (B[2] - A[2]) * (D[0] - A[0]) - (B[0] - A[0]) * (D[2] - A[2]) > 0 ? tri(A, B, D, R, 2) : tri(A, D, B, R, 2); } } });
   c.b.forEach((b, bi) => {
+    selectBlock(b.p[0], b.p[1]);
     const p = b.p.map((v, i) => v - (i % 2 ? z0 : x0)), n = p.length / 2; let A = 0; for (let i = 0; i < n; i++) { const j = (i + 1) % n; A += p[i * 2] * p[j * 2 + 1] - p[j * 2] * p[i * 2 + 1]; } if (A < 0) { const q = []; for (let i = n - 1; i >= 0; i--) q.push(p[i * 2], p[i * 2 + 1]); p.splice(0, p.length, ...q); } A = Math.abs(A / 2); if (A < 4) return;
     const H = hash(b.p[0] * 10, b.p[1] * 10), H2 = hash(b.p[1] * 7, b.p[0] * 13), cc = nr ? 'NR' : b.cc, O = obb(p); if (!O) return; const L1 = O.b - O.a, L2 = O.d - O.c, rect = A / O.A, small = /garage|shed|carport|hut|roof|garages|greenhouse|service|kiosk/.test(b.k), hall = /industrial|warehouse|retail|supermarket|hangar|commercial|farm_auxiliary|barn|stable|sports_hall|cowshed|sty/.test(b.k) || A > 900, church = /church|chapel|cathedral|monastery/.test(b.k) || (b.am === 'place_of_worship' && A > 40);
     let lv = b.l || (small ? 1 : hall ? (A > 900 ? 2 : 1.6) : A < 45 ? 1 : A > 500 ? 3 : cc === 'IT' ? 2 + (H > .7) : 2); let wall = b.h && !b.rl ? b.h * .72 : lv * 2.95 + .3; if (small && !b.l && !b.h) wall = 2.5; if (church && !b.h) wall = Math.min(12, 4 + Math.sqrt(A) * .35); if (b.h && (b.rs === 'flat' || small)) wall = b.h; wall = Math.min(wall, 160);
@@ -45,6 +64,19 @@ async function cell({ url, x0, z0, nr }) {
     } else { const t = earcut(p); const fc = b.ph ? R : [.6, .59, .58]; for (let i = 0; i < t.length; i += 3) { const a = t[i] * 2, e = t[i + 1] * 2, g = t[i + 2] * 2, A = [p[a], y1, p[a + 1]], B = [p[e], y1, p[e + 1]], G = [p[g], y1, p[g + 1]]; ((B[2] - A[2]) * (G[0] - A[0]) - (B[0] - A[0]) * (G[2] - A[2])) > 0 ? tri(A, B, G, fc, 2) : tri(A, G, B, fc, 2); } }
     if (b.am === 'water_tower' || /turm|torre/i.test(b.name || '')) solids.push({ name: b.name, x: (p[0]), z: p[1], y: b.y });
   });
-  const o = { pos: new Float32Array(P), nor: new Float32Array(N), uv: new Float32Array(U), col: new Float32Array(C), kind: new Float32Array(K) }; delete c.b; delete c.l; return [{ ...o, rest: c, solids }, Object.values(o).map(a => a.buffer)];
+  const buildings = [], buffers = [];
+  for (const [pos, nor, uv, col, kind] of blocks.values()) {
+    if (!pos.length) continue;
+    const block = {};
+    for (const [name, values] of Object.entries({ pos, nor, uv, col, kind })) {
+      const data = new Float32Array(values);
+      if (name === 'col') for (let i = 0; i < data.length; i++) data[i] = data[i] ** 2.2;
+      block[name] = data;
+      buffers.push(data.buffer);
+    }
+    buildings.push(block);
+  }
+  delete c.b; delete c.l;
+  return [{ buildings, rest: c, solids }, buffers];
 }
 onmessage = async e => { const { n, k } = e.data; try { const [r, t] = await (k === 'tile' ? tile(e.data) : cell(e.data)); postMessage({ n, r }, t); } catch (x) { postMessage({ n, err: x.message }); } };

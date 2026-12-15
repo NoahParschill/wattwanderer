@@ -29,6 +29,7 @@ void main(){ vec3 v = normalize(d); float y = max(v.y, 0.); vec3 c = mix(haze, v
  #include <colorspace_fragment>
 }` })); sky.renderOrder = -1; sky.frustumCulled = false; far.add(sky);
 
+let ridden = 0;
 let q = QUAL[P.qual] || QUAL.mid, world, route, track, routes = [], S = { d: 0, v: 0 }, mode = 'menu', startD = 0, paused = false, time = 0, climb = 0, refY = 0, lastSkip = -1, brake = false, photos = null, lane = 1.15, lock;
 const rig = new CameraRig(cam), hud = new Hud(), me = new Rider(P), others = new Map(), net = new Net(), rec = new Recorder(); near.add(me.g);
 function size() { const w = innerWidth, h = innerHeight; R.setPixelRatio(Math.min(devicePixelRatio, 2) * q.px); R.setSize(w, h, false); for (const c of [cam, camF]) { c.aspect = w / h; c.updateProjectionMatrix(); } }
@@ -55,18 +56,41 @@ async function loadRoutes() {
 }
 $('list').onclick = e => { const b = e.target.closest('button'); if (b) open(b.dataset.id); };
 $('gpx').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; $('msg').textContent = ''; const r = await fetch('/api/import?name=' + encodeURIComponent(f.name.replace(/\.gpx$/i, '')), { method: 'POST', body: f }), j = await r.json(); if (!r.ok) return void ($('msg').textContent = j.error); await loadRoutes(); open(j.id); };
+let selection = 0, loading = false;
 async function open(id, force) {
-  if (!id || (route?.id === id && !force)) return; $('fade').classList.add('on'); const r = await (await fetch(`/r/${id}/route.json`)).json(); P.route = id; store(); world?.dispose();
+  if (!id || mode !== 'menu') return false;
+  const request = ++selection;
+  if (route?.id === id && !force) {
+    loading = false;
+    $('fade').classList.remove('on');
+    return true;
+  }
+  loading = true;
+  $('fade').classList.add('on');
+  let r;
+  try {
+    const response = await fetch(`/r/${id}/route.json`);
+    if (!response.ok) throw new Error('Strecke konnte nicht geladen werden.');
+    r = await response.json();
+  } catch (error) {
+    if (request === selection) { fail(error); $('fade').classList.remove('on'); }
+    return false;
+  } finally {
+    if (request === selection) loading = false;
+  }
+  if (request !== selection) return false;
+  P.route = id; store(); world?.dispose();
   r.flag = new Uint8Array(r.n); for (const [a, b] of r.bridges) r.flag.fill(1, a, b + 1); for (const [a, b] of r.tunnels) r.flag.fill(2, a, b + 1); r.skipAt = new Set(r.skips.map(s => s.at));
   route = r; track = new Track(r); world = new World(near, far, r, q); world.traffic = new Traffic(world); S = { d: 0, v: 0 }; photos = null; setStart(0);
   fetch(`/r/${id}/photos.json`).then(x => x.ok ? x.json() : null).then(j => { if (route === r) photos = j?.items || null; }).catch(() => { });
   for (const b of document.querySelectorAll('#list button')) b.setAttribute('aria-pressed', b.dataset.id === id);
   const L = routes.find(x => x.id === id); $('rname').textContent = r.name; $('rdesc').textContent = L?.desc || `${de(r.km, 1)} km mit ${de(r.up)} Höhenmetern`; if (L) { $('prof').setAttribute('viewBox', '0 0 400 96'); $('prof').innerHTML = `<path d="${profilePath(L.y, 400, 96)}" fill="#0b6b3a"/>`; }
   $('credits').textContent = 'Karte © OpenStreetMap-Mitwirkende. Höhen: AWS Terrain Tiles. ESA WorldCover 2021. Sentinel-2 cloudless (EOX). Luftbilder und Gebäude: Geobasis NRW, Bayerische Vermessungsverwaltung, basemap.at, Geoportale Nazionale. Fotos: Mapillary und Panoramax (CC BY-SA)';
-  setTimeout(() => $('fade').classList.remove('on'), 900);
+  setTimeout(() => { if (request === selection) $('fade').classList.remove('on'); }, 900);
+  return true;
 }
 function setStart(d) { startD = clamp(d, 0, Math.max(0, track.len - 200)); S.d = startD; S.v = 0; rig.snap = true; $('pin').style.left = startD / track.len * 100 + '%'; const i = startD / route.step, p = [...route.places].reverse().find(p => p.i <= i + 60); $('startAt').textContent = startD < 100 ? `Start am Anfang${route.places[0] ? ' in ' + route.places[0].name : ''}. Klick ins Profil, um woanders zu starten.` : `Start bei km ${de(startD / 1000, 1)}${p ? ', ' + p.name : ''}`; }
-const pick = e => { const b = $('profWrap').getBoundingClientRect(); setStart((e.clientX - b.left) / b.width * track.len); };
+const pick = e => { if (!track || loading) return; const b = $('profWrap').getBoundingClientRect(); setStart((e.clientX - b.left) / b.width * track.len); };
 $('profWrap').onpointerdown = e => { $('profWrap').setPointerCapture(e.pointerId); pick(e); $('profWrap').onpointermove = pick; }; $('profWrap').onpointerup = () => $('profWrap').onpointermove = null;
 if (!BIKES[P.bike]) P.bike = Object.keys(BIKES)[0];
 $('bikes').innerHTML = Object.entries(BIKES).map(([k, b]) => `<button data-k="${k}" aria-pressed="${k === P.bike}">${esc(b.label)}<br><span>${de(b.kg, 1)} kg</span></button>`).join('');
@@ -75,40 +99,57 @@ function prefs() { store(); $('kgO').textContent = de(P.kg, 1) + ' kg'; $('cmO')
 for (const k of ['name', 'kg', 'cm', 'ftp', 'color', 'dif', 'qual']) { $(k).value = P[k]; $(k).oninput = () => { P[k] = ['kg', 'cm', 'ftp', 'dif'].includes(k) ? +$(k).value : $(k).value; if (k === 'qual') applyQual(); prefs(); }; }
 $('share').checked = P.share; $('share').onchange = () => { P.share = $('share').checked; store(); }; prefs();
 net.addEventListener('lobby', () => { if (mode !== 'menu') return; const L = net.lobby.filter(r => routes.some(x => x.id === r.route)); $('lobby').innerHTML = L.length ? '<h3>Gerade unterwegs</h3>' + L.map(r => `<div class="p"><span><b>${esc(r.name)}</b><br>${esc(routes.find(x => x.id === r.route).name)}, km ${de(r.d / 1000, 1)}</span><button data-id="${r.id}">Mitfahren</button></div>`).join('') : ''; });
-$('lobby').onclick = async e => { const r = net.lobby.find(x => x.id === +e.target.dataset.id); if (!r) return; await open(r.route); setStart(r.d - 8); ride(); };
+$('lobby').onclick = async e => { const r = net.lobby.find(x => x.id === +e.target.dataset.id); if (!r) return; if (!await open(r.route)) return; setStart(r.d - 8); ride(); };
 
 // ---------- Fahrt ----------
 function ride() {
+  if (mode !== 'menu') return;
+  if (!track || loading) return void ($('msg').textContent = loading ? 'Strecke wird geladen …' : 'Wähle zuerst eine Strecke aus.');
+  brake = false;
   if (!dev && trainer.state === 'connected') dev = trainer; if (!dev) return void ($('msg').textContent = 'Verbinde zuerst deinen Trainer oder wähle „Ohne Trainer“.'); $('msg').textContent = '';
-  mode = 'ride'; document.body.classList.remove('menu'); $('hud').hidden = false; time = climb = 0; refY = track.y(S.d); paused = false; $('kPause').textContent = 'Pause'; rig.snap = true; lastSkip = -1; last1 = 0; hud.reset(); $('kMi').hidden = $('kPl').hidden = dev !== sim; if (TOUCH) document.documentElement.requestFullscreen?.().then(() => screen.orientation?.lock?.('landscape')).catch(() => { }); rec.ftp = P.ftp; rec.title = route.name; rec.start(); navigator.wakeLock?.request('screen').then(w => lock = w).catch(() => { }); document.activeElement?.blur();
+  mode = 'ride'; document.body.classList.remove('menu'); $('hud').hidden = false; ridden = time = climb = 0; refY = track.y(S.d); paused = false; $('kPause').textContent = 'Pause'; rig.snap = true; lastSkip = -1; if (!manual) prev = performance.now(); last1 = -Infinity; hud.reset(); $('kMi').hidden = $('kPl').hidden = dev !== sim; if (TOUCH) document.documentElement.requestFullscreen?.().then(() => screen.orientation?.lock?.('landscape')).catch(() => { }); rec.ftp = P.ftp; rec.title = route.name; rec.start(); navigator.wakeLock?.request('screen').then(w => lock = w).catch(() => { }); document.activeElement?.blur();
 }
 function end() {
+  dev.setSlope(0);
   mode = 'menu'; document.body.classList.add('menu'); $('hud').hidden = true; lock?.release?.(); net.send({ t: 'leave' }); rec.stop?.(); rig.snap = true;
-  if (time > 5) { const s = rec.summary(), rows = [['Strecke', de((S.d - startD) / 1000, 2) + ' km'], ['Zeit', clock(time)], ['Aufstieg', de(climb) + ' hm'], ['Ø Leistung', de(s.avgPower || 0) + ' W'], ['Normalisierte Leistung', de(s.normalizedPower || 0) + ' W'], ['Maximum', de(s.maxPower || 0) + ' W'], ['Arbeit', de(s.workKJ || 0) + ' kJ']]; if (s.avgHr) rows.push(['Ø Puls', de(s.avgHr)]); $('sumB').innerHTML = rows.map(([a, b]) => `<span>${a}</span><b>${b}</b>`).join(''); $('sum').showModal(); } setStart(S.d);
+  if (time > 5) { const s = rec.summary(), rows = [['Strecke', de((ridden) / 1000, 2) + ' km'], ['Zeit', clock(time)], ['Aufstieg', de(climb) + ' hm'], ['Ø Leistung', de(s.avgPower || 0) + ' W'], ['Normalisierte Leistung', de(s.normalizedPower || 0) + ' W'], ['Maximum', de(s.maxPower || 0) + ' W'], ['Arbeit', de(s.workKJ || 0) + ' kJ']]; if (s.avgHr) rows.push(['Ø Puls', de(s.avgHr)]); $('sumB').innerHTML = rows.map(([a, b]) => `<span>${a}</span><b>${b}</b>`).join(''); $('sum').showModal(); } setStart(S.d);
 }
-const pause = () => { paused = !paused; $('kPause').textContent = paused ? 'Weiter' : 'Pause'; }, wave = () => { net.send({ t: 'hi', k: 1 }); hud.toast('Du winkst der Gruppe zu', 1200); };
+const pause = () => {
+  if (mode !== 'ride') return;
+  paused = !paused;
+  if (paused) {
+    rec.pause();
+    dev.setSlope(0);
+    S.v = 0;
+    if (P.share) net.send({ t: 'leave' });
+  } else {
+    rec.resume();
+    if (!manual) prev = performance.now();
+    last1 = -Infinity;
+  }
+  $('kPause').textContent = paused ? 'Weiter' : 'Pause'; }, wave = () => { net.send({ t: 'hi', k: 1 }); hud.toast('Du winkst der Gruppe zu', 1200); };
 $('ride').onclick = ride; $('kEnd').onclick = end; $('sumX').onclick = () => $('sum').close(); $('fit').onclick = () => { try { save(`wattwanderer-${route.id}-${new Date().toISOString().slice(0, 10)}.fit`, toFIT(rec)); } catch (e) { alert(e.message); } }; $('tcx').onclick = () => save(`wattwanderer-${route.id}-${new Date().toISOString().slice(0, 10)}.tcx`, rec.toTCX()); $('kPause').onclick = pause; $('kCam').onclick = () => rig.toggle(); $('kHi').onclick = wave; $('kPl').onclick = () => sim.setWatts(simW = clamp(simW + 10, 0, 1500)); $('kMi').onclick = () => sim.setWatts(simW = clamp(simW - 10, 0, 1500));
 { let id = null, x = 0, y = 0; const c = $('c'); c.onpointerdown = e => { if (mode !== 'ride' || id !== null) return; id = e.pointerId; x = e.clientX; y = e.clientY; c.setPointerCapture(id); }; c.onpointermove = e => { if (e.pointerId === id) rig.drag = [(e.clientX - x) / Math.min(innerWidth, 900) * 5, (y - e.clientY) / innerHeight * 1.2]; }; c.onpointerup = c.onpointercancel = e => { if (e.pointerId === id) { id = null; rig.drag = null; } }; }
 rig.onButton = n => ({ view: () => rig.toggle(), wave, pause })[n]?.(); net.addEventListener('hi', e => hud.toast(`${e.detail.name} winkt dir zu`));
 addEventListener('keydown', e => { if (mode !== 'ride' || $('sum').open) return; const k = e.key; if (rig.key(k, true)) return e.preventDefault(); if (k === 'c') rig.toggle(); else if (k === 'w') wave(); else if (k === ' ') { e.preventDefault(); if (!e.repeat) pause(); } else if (k === 'b') brake = true; else if (k === 'a') lane = clamp(lane - .25, -2, 2); else if (k === 'd') lane = clamp(lane + .25, -2, 2); else if (dev === sim && (k === '+' || k === '-')) sim.setWatts(simW = clamp(simW + (k === '+' ? 10 : -10), 0, 1500)); });
-addEventListener('keyup', e => { rig.key(e.key, false); if (e.key === 'b') brake = false; }); addEventListener('blur', () => rig.keys.clear());
+addEventListener('keyup', e => { rig.key(e.key, false); if (e.key === 'b') brake = false; }); addEventListener('blur', () => { rig.keys.clear(); brake = false; });
 
 const put = (g, p) => { g.position.set(p.x - world.o.x, p.y, p.z - world.o.z); g.rotation.set(0, 0, 0); g.rotateY(Math.atan2(p.tx, p.tz)); g.rotateX(-Math.atan(track.grade(p.d) / 100)); };
 let prev = performance.now(), last1 = 0, lastPos = 0, frames = 0, fpsT = 0, lastW = 0, pend = 0; const A = {}, B = {}, C = {};
 function move(dt, now, D, watts, cad) {
   let draft = 1; for (const e of others.values()) { const gap = e.o.d - S.d; if (gap > .8 && gap < 12) draft = Math.min(draft, draftFactor(gap)); }
-  const bend = Math.max(Math.abs(track.curve(S.d)), Math.abs(track.curve(S.d + 12)), Math.abs(track.curve(S.d + S.v * 1.6))), maxV = clamp(Math.sqrt(4.2 / Math.max(bend, .0012)), 3.5, 22), i = Math.floor(track.f(S.d)), grade = track.grade(S.d), surface = world.width(i)[1];
-  const n = step({ v: S.v, d: S.d }, { watts, grade, altitude: track.y(S.d), riderKg: P.kg, heightCm: P.cm, bike: P.bike, surface, draft, braking: brake, dt, maxV }); S.v = n.v; S.d += (S.v) * dt; if (S.v > .3) time += dt;
-  for (const s of route.skips) if (i >= s.at - 3 && i < s.at + 1 && lastSkip !== s.at) { lastSkip = s.at; S.d = (s.at + 3) * route.step; refY = track.y(S.d); $('fade').classList.add('on'); hud.toast(s.name, 5000); rig.snap = true; setTimeout(() => $('fade').classList.remove('on'), 2500); }
+  const maxV = track.speedLimit(S.d, world), i = Math.floor(track.f(S.d)), grade = track.grade(S.d), surface = world.width(i)[1];
+  const n = step({ v: S.v, dist: S.d }, { watts, grade, altitude: track.y(S.d), riderKg: P.kg, heightCm: P.cm, bike: P.bike, surface, draft, braking: brake, dt, maxV }); S.v = n.v; ridden += n.dist - S.d; S.d = n.dist; if (S.v > .3) time += dt;
+  for (const s of route.skips) if (S.d >= (s.at - 3) * route.step && i < s.at + 1 && lastSkip !== s.at) { lastSkip = s.at; S.d = Math.min(track.len, S.d + 6 * route.step); refY = track.y(S.d); $('fade').classList.add('on'); hud.toast(s.name, 5000); rig.snap = true; setTimeout(() => $('fade').classList.remove('on'), 2500); }
   const y = track.y(S.d); if (y - refY > 2) { climb += y - refY; refY = y; } else if (refY - y > 2) refY = y;
   if (S.d >= track.len - 3) { hud.toast('Ziel erreicht!', 5000); return end(); }
   if (P.share && now - lastPos > 200) { lastPos = now; net.send({ t: 'pos', route: route.id, d: S.d, v: S.v, w: watts, c: cad, kg: P.kg }); }
-  if (now - last1 > 1000) { last1 = now; const b = BIKES[P.bike]; dev.setSlope(clamp(grade, -15, 20), { difficulty: P.dif / 100, crr: b.crr?.[surface] }); const p = track.at(S.d, 0, B, world), [lat, lon] = track.ll(p); if (S.v > .3) rec.push({ lat, lon, ele: p.y, dist: S.d - startD, speed: S.v, power: watts, cadence: cad, hr: hr.data?.hr || D.hr || 0 });
+  if (now - last1 > 1000) { last1 = now; const b = BIKES[P.bike]; dev.setSlope(clamp(grade, -15, 20), { difficulty: P.dif / 100, crr: b.crr?.[surface] }); const p = track.at(S.d, 0, B, world), [lat, lon] = track.ll(p); if (S.v > .3) rec.push({ lat, lon, ele: p.y, dist: ridden, speed: S.v, power: watts, cadence: cad, hr: hr.data?.hr || D.hr || 0 });
     hud.slow({ watts, v: S.v, d: S.d, i: p.i, ele: p.y, len: track.len }, route, [...net.pack.values()].filter(o => o.r.route === route.id).map(o => ({ n: o.r.name, d: o.d, w: o.r.w, kg: o.r.kg })), P, photos); }
 }
 let manual = false; function tick(now) {
-  if (!manual) requestAnimationFrame(tick); const dt = Math.min(.1, (now - prev) / 1000); prev = now; if (!world) return; wind.value = now / 1000; sky.material.uniforms.t.value = now / 1000;
-  const D = dev?.data || {}, riding = mode === 'ride' && !paused, watts = riding ? D.power || 0 : 0, cad = D.cadence || 0; if (riding) move(dt, now, D, watts, cad); else if (mode === 'ride') S.v = 0;
+  if (!manual) requestAnimationFrame(tick); const elapsed = clamp((now - prev) / 1000, 0, .5), dt = Math.min(.1, elapsed); prev = now; if (!world) return; wind.value = now / 1000; sky.material.uniforms.t.value = now / 1000;
+  const D = dev?.data || {}, riding = mode === 'ride' && !paused, watts = riding ? D.power || 0 : 0, cad = D.cadence || 0; if (riding) move(elapsed, now, D, watts, cad); else if (mode === 'ride') S.v = 0;
   const p = track.at(S.d, lane, A, world), grade = track.grade(S.d); put(me.g, p); me.update(dt, { cad: mode === 'menu' ? 70 : watts > 5 ? cad || 75 : 0, v: mode === 'menu' ? 0 : S.v, lean: clamp(-track.curve(S.d) * S.v * S.v / 9.81, -.5, .5), watts, grade, kg: P.kg }); me.g.visible = !(mode === 'ride' && rig.view === 1);
   for (const [id, o] of net.pack) { if (mode !== 'ride' || o.r.route !== route.id) continue; let e = others.get(id); if (!e) { e = { o, r: new Rider(o.r.look) }; e.tag = nameTag(o.r.name); e.r.g.add(e.tag); near.add(e.r.g); others.set(id, e); } const tgt = o.r.d + o.r.v * Math.min(1.5, (now - o.t) / 1000); o.d += o.r.v * dt; o.d += (tgt - o.d) * (Math.abs(tgt - o.d) > 40 ? 1 : Math.min(1, dt * 2)); e.o = o; e.r.g.visible = Math.abs(o.d - S.d) < 900 && o.d < track.len; if (e.r.g.visible) { put(e.r.g, track.at(o.d, .9 - (id % 4) * .7, B, world)); e.r.set(o.r.look); e.r.update(dt, { cad: o.r.c, v: o.r.v, watts: o.r.w, kg: o.r.kg || 75 }); } }
   for (const [id, e] of others) if (!net.pack.has(id) || mode !== 'ride' || net.pack.get(id).r.route !== route.id) { near.remove(e.r.g); others.delete(id); }
@@ -118,7 +159,7 @@ let manual = false; function tick(now) {
   const f = Math.min(1, dt * 3); sun.intensity += ((tunnel ? .25 : 2.9) - sun.intensity) * f; hemi.intensity += ((tunnel ? .6 : 2.15) - hemi.intensity) * f; const g = me.g.position, sn = 140 / (q.shadow || 1024); sun.target.position.set(Math.round(g.x / sn) * sn, g.y, Math.round(g.z / sn) * sn); sun.position.copy(sun.target.position).addScaledVector(SUN, 200);
   cam.updateMatrixWorld(); world.aim(cam, p.i);
   camF.position.copy(cam.position); camF.quaternion.copy(cam.quaternion); sky.position.copy(cam.position); R.info.reset(); R.clear(); R.render(far, camF); R.clearDepth(); R.render(near, cam);
-  if (mode === 'ride') hud.fast({ watts, cad, grade, hr: hr.data?.hr || D.hr, v: S.v, time, dist: S.d - startD, climb, ele: p.y, left: track.len - S.d, ftp: P.ftp, kg: P.kg }); frames++; if (now - fpsT > 1000) { window.__rw = { fps: frames, pend, calls: R.info.render.calls, tris: R.info.render.triangles, tex: R.info.memory.textures, d: S.d }; frames = 0; fpsT = now; }
+  if (mode === 'ride') hud.fast(now, { watts, cad, grade, hr: hr.data?.hr || D.hr, v: S.v, time, dist: ridden, climb, ele: p.y, left: track.len - S.d, ftp: P.ftp, kg: P.kg }); frames++; if (now - fpsT > 1000) { window.__rw = { fps: frames, pend, calls: R.info.render.calls, tris: R.info.render.triangles, tex: R.info.memory.textures, d: S.d }; frames = 0; fpsT = now; }
 }
 loadRoutes().then(() => { const id = new URLSearchParams(location.search).get('strecke'); return open((routes.find(r => r.id === id) || routes.find(r => r.id === P.route) || routes[0])?.id); }); requestAnimationFrame(tick);
 window.__t = { frame(dt) { if (!manual) { manual = true; this.vt = performance.now() + 50; prev = this.vt; } this.vt += dt * 1000; tick(this.vt); return pend; }, live() { manual = false; prev = performance.now(); requestAnimationFrame(tick); }, get pend() { return pend; }, setStart, open, rig, sim, R, get S() { return S; }, get world() { return world; } };
