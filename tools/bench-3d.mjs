@@ -27,7 +27,7 @@ try {
     await page.goto('http://localhost:' + port + '/?strecke=' + ROUTE, { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => window.__t?.world);
     if (ref) await page.context().unrouteAll({ behavior: 'wait' });
-    const scene = await page.evaluate(async distance => {
+    const scene = await page.evaluate(async ({ distance, ROUTE }) => {
       const t = window.__t, gl = t.R.getContext(), ext = gl.getExtension('WEBGL_debug_renderer_info');
       const raf = () => new Promise(resolve => requestAnimationFrame(resolve));
       if (t.world.r.id !== ROUTE) throw Error('Local route ' + ROUTE + ' required');
@@ -55,7 +55,7 @@ try {
       t.frame(.05);
       t.R.renderBufferDirect = render;
       return { distance, ready, pending: t.pend, cells: [...t.world.cells.values()].filter(c => c.g).length, renderer: ext && gl.getParameter(ext.UNMASKED_RENDERER_WEBGL), top: Object.entries(totals).sort((a,b)=>b[1]-a[1]).slice(0,8) };
-    }, distance);
+    }, { distance, ROUTE });
     console.log(scene);
     if (scene.ready < 24 || !scene.cells) throw Error('Route not ready');
     await page.screenshot({path:join(tmpdir(), 'watt-' + (process.argv[2] || 'bench') + '-' + distance + '.png')});
