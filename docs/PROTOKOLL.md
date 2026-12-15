@@ -30,7 +30,9 @@ Jeder Arbeitsschritt: was, warum, was entfernt wurde und weshalb, und was geprü
 
 **Gemessen:** Test mit 2 Prozessen auf km 100–108 (abgebrochen für die Übergabe an den Laptop, fertige Abschnitte bleiben im Cache): ländlich 15–45 s je 300 m, an der A8 mit bis zu 1.700 Fotos und vielen Wegweisern je 300 m 90–245 s. Bremse ist dort das Lesen der Schilder.
 
-**Offen:** Schilder schneller lesen (nur neue Schildstandorte, weniger Originale). Der Gipfel mit den Felswänden liegt im Spielbild knapp oberhalb des Bildrands. Die Bäume am Hang sind noch heller als der echte Wald.
+**Schilder schneller (danach):** drei Schilder gleichzeitig (Laden überlappt mit Lesen, die Texterkennung selbst bleibt der Reihe nach, weil Modus und Lesen zusammengehören), große Schilder aus der 2048-Pixel-Fassung statt aus dem Original, ein Foto mit mehreren Schildern wird nur einmal geladen. Gleiche drei Abschnitte an der A8: 249 statt 535 s, gleiche Schilder erkannt. Ein Teil davon kommt vom neuen Speicher je Foto.
+
+**Offen:** Der Gipfel mit den Felswänden liegt im Spielbild knapp oberhalb des Bildrands. Die Bäume am Hang sind noch heller als der echte Wald.
 
 ## 2026-12-15 – Gehwege, Tankstellen, glatteres Profil, sechs Clips
 
